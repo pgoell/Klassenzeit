@@ -1,5 +1,5 @@
 import { Command, Component, Head, Router, Subscription, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Html, HtmlSubscription } from "@effect/ui/html";
 import { Dialog } from "@effect/ui-kit";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -17,6 +17,7 @@ import { LegalLinks } from "./legal/LegalLinks.ts";
 export const HomePageMessage = UiSchema.TaggedEnum({
   RequestedCloseDialog: {},
   ClickedLogOut: {},
+  FocusedWindow: {},
   SucceededLogOut: {},
   FailedLogOut: { reason: Schema.String },
 });
@@ -39,6 +40,13 @@ export class LogOut extends Command.Service<LogOut>()("accounts/LogOut", {
   );
 }
 
+/** Another tab may have logged someone else in since this one was last in front. */
+export class RecheckSession extends Command.Service<RecheckSession>()("accounts/RecheckSession", {
+  invalidates: () => [SessionTag],
+}) {
+  static readonly layer = this.toLayer(() => Effect.void);
+}
+
 const DialogKind = Schema.Literals(["login", ...Purpose.literals]);
 
 const titles: Readonly<Record<typeof DialogKind.Type, string>> = {
@@ -48,7 +56,7 @@ const titles: Readonly<Record<typeof DialogKind.Type, string>> = {
 };
 
 const userOf = (session: AsyncResult.AsyncResult<typeof GetSession.success.Type, unknown>) =>
-  AsyncResult.isSuccess(session) ? Option.getOrNull(session.value) : null;
+  Option.getOrNull(Option.flatten(AsyncResult.value(session)));
 
 /**
  * The start page, or the page of a school. The address says which, and which dialog is open,
@@ -71,9 +79,11 @@ export const HomePageNoDeps = Html.component({
       $.run(Router.replace(AppRoute, AppRoute.Home()).pipe(Command.asNoop)),
     ClickedLogOut: ($) => $.evolve({ error: "" }).run(LogOut.make({})),
     SucceededLogOut: ($) => $.model,
+    FocusedWindow: ($) => $.run(RecheckSession.make({})),
     FailedLogOut: ($, { reason }) => $.evolve({ error: reason }),
   },
   subscriptions: ({ props, queries }) => [
+    HtmlSubscription.onWindow("focus", HomePageMessage.FocusedWindow()),
     (props.dialog === "login" || props.dialog === "register") &&
       userOf(queries.session) !== null &&
       Subscription.make("signedIn", Stream.make(HomePageMessage.RequestedCloseDialog())),
@@ -155,6 +165,8 @@ export const HomePageNoDeps = Html.component({
 
 export const HomePage = HomePageNoDeps.pipe(
   Component.provide(
-    Layer.mergeAll(GetSession.layer, LogOut.layer).pipe(Layer.provide(Accounts.layerHttp)),
+    Layer.mergeAll(GetSession.layer, LogOut.layer, RecheckSession.layer).pipe(
+      Layer.provide(Accounts.layerHttp),
+    ),
   ),
 );

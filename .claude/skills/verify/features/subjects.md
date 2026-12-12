@@ -17,7 +17,7 @@ A school has a page of its own. The people who plan for it, and the admin, keep 
 
 Preconditions: a school with a planner, see [Schools](./schools.md). Both the admin and the planner go through all of it.
 
-- **Add.** Type a name and press Enter. It shows in the list, the input is empty and keeps the focus, so the next name can follow at once.
+- **Add.** Type a name and press Enter. It shows in the list, the input is empty and keeps the focus, so the next name can follow at once, also before the server has answered.
 - **Twice.** Add a name that is there. The page says "Dieses Fach gibt es schon."
 - **Rename.** Click "Umbenennen". The input in the row has the focus. Enter a new name: the list shows it, and the button has the focus again.
 - **Delete.** Click "Löschen". The subject is gone, without a question.

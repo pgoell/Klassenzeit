@@ -25,7 +25,7 @@ export const SubjectFormMessage = UiSchema.TaggedEnum({
   SubmittedForm: {},
   ClickedCancel: {},
   SucceededSaveSubject: {},
-  FailedSaveSubject: { reason: Schema.String },
+  FailedSaveSubject: { name: Schema.String, reason: Schema.String },
 });
 
 export const SubjectFormEvents = UiSchema.TaggedEnum({ Saved: {}, Cancelled: {} });
@@ -33,6 +33,7 @@ export const SubjectFormEvents = UiSchema.TaggedEnum({ Saved: {}, Cancelled: {} 
 export class SaveSubject extends Command.Service<SaveSubject>()("subjects/SaveSubject", {
   args: { school: Schema.Number, subject: Schema.NullOr(Schema.Number), name: Schema.String },
   success: SubjectFormMessage,
+  mode: "queue",
   invalidates: () => [SubjectsTag],
 }) {
   static readonly layer = this.toLayer(
@@ -45,7 +46,7 @@ export class SaveSubject extends Command.Service<SaveSubject>()("subjects/SaveSu
         ).pipe(
           Effect.match({
             onSuccess: () => SubjectFormMessage.SucceededSaveSubject(),
-            onFailure: ({ reason }) => SubjectFormMessage.FailedSaveSubject({ reason }),
+            onFailure: ({ reason }) => SubjectFormMessage.FailedSaveSubject({ name, reason }),
           }),
         );
     }),
@@ -53,20 +54,21 @@ export class SaveSubject extends Command.Service<SaveSubject>()("subjects/SaveSu
 }
 
 /**
- * Renames a subject, or adds one when there is none to rename. The input stays enabled
- * while it sends: a disabled one loses the focus, and people type one subject after another.
+ * Renames a subject, or adds one when there is none to rename. People type one subject after
+ * another, so adding empties the input at once and does not wait for the server. A name it
+ * refuses comes back into the input, unless the next one is there already.
  */
 export const SubjectFormNoDeps = Html.component({
   name: "SubjectForm",
   props: Schema.Struct({ school: Schema.Number, subject: Schema.NullOr(Subject) }),
-  model: Schema.Struct({ form: SubjectValidation.State, sending: Schema.Boolean }),
+  model: Schema.Struct({ form: SubjectValidation.State, refused: Schema.String }),
   message: SubjectFormMessage,
   events: SubjectFormEvents,
   restore: false,
 }).make({
   init: ($) => {
     const { subject } = $.props;
-    const start = $.set({ form: formOf(subject?.name ?? ""), sending: false });
+    const start = $.set({ form: formOf(subject?.name ?? ""), refused: "" });
     return subject === null
       ? start
       : start.run(HtmlCommand.Focus.make({ ref: NameInput }).pipe(Command.asNoop));
@@ -75,12 +77,11 @@ export const SubjectFormNoDeps = Html.component({
     UpdatedName: ($, { value }) =>
       $.evolve({ form: (form) => SubjectValidation.change(form, "name", value) }),
     SubmittedForm: ($) => {
-      if ($.model.sending) return $.model;
       const form = SubjectValidation.submit(tryAgain($.model.form));
       return Option.match(SubjectValidation.validate(form).value, {
         onNone: () => $.evolve({ form }),
         onSome: ({ name }) =>
-          $.set({ form, sending: true }).run(
+          $.set({ form: $.props.subject === null ? formOf("") : form, refused: "" }).run(
             SaveSubject.make({
               school: $.props.school,
               subject: $.props.subject?.id ?? null,
@@ -90,13 +91,13 @@ export const SubjectFormNoDeps = Html.component({
       });
     },
     ClickedCancel: ($) => $.emit(SubjectFormEvents.Cancelled()),
-    SucceededSaveSubject: ($) =>
-      $.set({ form: formOf(""), sending: false }).emit(SubjectFormEvents.Saved()),
-    FailedSaveSubject: ($, { reason }) =>
-      $.evolve({
-        sending: false,
-        form: (form) => SubjectValidation.reject(form, { name: [reason] }),
-      }),
+    SucceededSaveSubject: ($) => $.emit(SubjectFormEvents.Saved()),
+    FailedSaveSubject: ($, { name, reason }) => {
+      const typed = $.model.form.values.name.trim();
+      return typed === "" || typed === name
+        ? $.evolve({ form: SubjectValidation.reject(formOf(name), { name: [reason] }) })
+        : $.evolve({ refused: `${name}: ${reason}` });
+    },
   },
   view: (h, model) => {
     const { subject } = h.props;
@@ -126,6 +127,7 @@ export const SubjectFormNoDeps = Html.component({
             .attr("type", "button")
             .on("click", SubjectFormMessage.ClickedCancel())
             .children("Abbrechen"),
+        model.refused !== "" && h.p.attr("role", "alert").children(model.refused),
       );
   },
 });
