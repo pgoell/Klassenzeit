@@ -47,6 +47,7 @@ h2 {
 }
 
 input,
+select,
 button {
   font: inherit;
   color: inherit;
@@ -253,7 +254,8 @@ label {
   font-weight: 500;
 }
 
-input {
+input,
+select {
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.75rem;
@@ -263,7 +265,8 @@ input {
   font-size: 1rem;
 }
 
-input[aria-invalid] {
+input[aria-invalid],
+select[aria-invalid] {
   border: 2px solid var(--ink);
 }
 
@@ -293,4 +296,48 @@ input[aria-invalid] {
 .field [role="alert"] {
   margin-top: 0.4rem;
   font-size: 0.9rem;
+}
+
+.schools {
+  display: grid;
+  gap: 3rem;
+  max-width: 40rem;
+}
+
+.schools section,
+.planners {
+  display: grid;
+  gap: 1rem;
+}
+
+.state {
+  color: var(--muted);
+}
+
+.planners ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planners li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.planners li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.schools form {
+  justify-items: start;
+}
+
+.schools .field {
+  width: 100%;
 }

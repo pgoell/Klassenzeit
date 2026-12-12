@@ -3,7 +3,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Dialog, DialogEvents } from "@effect/ui-kit/Dialog";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
-import { Refused } from "../accounts/Accounts.ts";
+import { Refused } from "../accounts/Api.ts";
 import { HomePageMessage, HomePageNoDeps } from "./HomePage.ts";
 
 describe("HomePage", () => {

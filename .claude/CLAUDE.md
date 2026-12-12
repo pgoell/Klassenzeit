@@ -11,6 +11,7 @@ Timetabler for schools
 
 - `src/`: the HTTP server, as the library (`lib.rs`) and the executable (`main.rs`) that reads its settings from the environment
 - `src/accounts.rs`: signing up, logging in, recovering a password, and the limits against abuse
+- `src/schools.rs`: schools, who plans for them, and what only the admin may do
 - `migrations/`: the tables, applied when the server starts
 - `tests/api/`: integration tests over HTTP against a real Postgres, run by nextest
 - `frontend/`: the Effect UI app (bun, Vite); components and their tests sit side by side in `frontend/src/`

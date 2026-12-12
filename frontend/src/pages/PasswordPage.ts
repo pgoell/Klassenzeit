@@ -1,7 +1,7 @@
 import { Command, Component, Head, Router, UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
-import { Accounts, SessionTag } from "../accounts/Accounts.ts";
+import { Accounts, GetSession, Session, SessionTag } from "../accounts/Accounts.ts";
 import { Field } from "../accounts/Field.ts";
 import { AppRoute } from "../routes.ts";
 import { Brand } from "./Brand.ts";
@@ -24,7 +24,7 @@ const PasswordValidation = Validation.make({
 export const PasswordPageMessage = UiSchema.TaggedEnum({
   UpdatedPassword: { value: Secret },
   SubmittedForm: {},
-  SucceededSetPassword: {},
+  SucceededSetPassword: { session: Schema.Option(Session) },
   FailedSetPassword: { reason: Schema.String },
 });
 
@@ -32,14 +32,19 @@ export class SetPassword extends Command.Service<SetPassword>()("accounts/SetPas
   args: { password: Secret },
   success: PasswordPageMessage,
   invalidates: () => [SessionTag],
+  writes: (message) =>
+    message._tag === "SucceededSetPassword" && Option.isSome(message.session)
+      ? [GetSession.set({}, message.session)]
+      : [],
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const accounts = yield* Accounts;
       return ({ password }) =>
         accounts.setPassword(password).pipe(
+          Effect.andThen(accounts.session.pipe(Effect.orElseSucceed(() => Option.none()))),
           Effect.match({
-            onSuccess: () => PasswordPageMessage.SucceededSetPassword(),
+            onSuccess: (session) => PasswordPageMessage.SucceededSetPassword({ session }),
             onFailure: ({ reason }) => PasswordPageMessage.FailedSetPassword({ reason }),
           }),
         );

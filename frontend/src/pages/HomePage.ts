@@ -6,8 +6,8 @@ import { AsyncResult } from "effect/reactivity";
 import { Accounts, GetSession, Purpose, SessionTag } from "../accounts/Accounts.ts";
 import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
-import { Counter } from "../counter/Counter.ts";
 import { AppRoute } from "../routes.ts";
+import { Overview } from "../schools/Overview.ts";
 import { Avatar } from "./Avatar.ts";
 import { Brand } from "./Brand.ts";
 import { Landing } from "./Landing.ts";
@@ -100,7 +100,7 @@ export const HomePageNoDeps = Html.component({
                 .class("start")
                 .children(
                   model.error !== "" && h.p.attr("role", "alert").children(model.error),
-                  Counter(h, {}),
+                  Overview(h, { key: user.email, props: { email: user.email } }),
                 ),
             )
           : Landing(h),

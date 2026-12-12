@@ -1,17 +1,11 @@
 import { Query } from "@effect/ui";
 import { Context, Effect, Layer, type Option, Redacted, Schema } from "effect";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-
-/** Why the server refused, in words for the user. */
-export class Refused extends Schema.TaggedError<Refused>()("Refused", {
-  reason: Schema.String,
-}) {}
+import { HttpClientRequest } from "effect/http";
+import { Api, Refused } from "./Api.ts";
 
 export const Purpose = Schema.Literals(["register", "reset"]);
 
-const Session = Schema.Struct({ email: Schema.String });
-
-const unexpected = "Das hat nicht geklappt. Bitte versuchen Sie es gleich noch einmal.";
+export const Session = Schema.Struct({ email: Schema.String });
 
 /** Accounts and the session, as the server's `/api` offers them. The session is a cookie. */
 export class Accounts extends Context.Service<
@@ -28,35 +22,10 @@ export class Accounts extends Context.Service<
   static readonly layerHttp = Layer.effect(
     Accounts,
     Effect.gen(function* () {
-      const client = (yield* HttpClient.HttpClient).pipe(
-        HttpClient.mapRequestInput(HttpClientRequest.prependUrl("/api")),
-      );
-
-      const send = (
-        request: HttpClientRequest.HttpClientRequest,
-        refusals: Readonly<Record<number, string>>,
-      ) =>
-        client.execute(request).pipe(
-          Effect.mapError(() => new Refused({ reason: unexpected })),
-          Effect.flatMap(({ status }) =>
-            status < 300
-              ? Effect.void
-              : Effect.fail(new Refused({ reason: refusals[status] ?? unexpected })),
-          ),
-        );
+      const { readIfLoggedIn, send } = yield* Api;
 
       return Accounts.of({
-        session: client.get("/session").pipe(
-          Effect.flatMap((response) =>
-            response.status === 401
-              ? Effect.succeedNone
-              : HttpClientResponse.filterStatusOk(response).pipe(
-                  Effect.flatMap(HttpClientResponse.schemaBodyJson(Session)),
-                  Effect.asSome,
-                ),
-          ),
-          Effect.mapError(() => new Refused({ reason: unexpected })),
-        ),
+        session: readIfLoggedIn("/session", Session),
         sendLink: (purpose, email) =>
           send(
             HttpClientRequest.post("/links").pipe(

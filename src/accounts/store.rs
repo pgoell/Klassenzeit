@@ -139,10 +139,10 @@ impl Store {
         Ok(token)
     }
 
-    /// The address of the account that a session belongs to.
-    pub async fn session(&self, token: &str) -> Result<Option<String>> {
-        sqlx::query_scalar(
-            "SELECT email FROM sessions JOIN accounts ON accounts.id = account
+    /// The account that a session belongs to, and its address.
+    pub async fn session(&self, token: &str) -> Result<Option<(i64, String)>> {
+        sqlx::query_as(
+            "SELECT accounts.id, email FROM sessions JOIN accounts ON accounts.id = account
              WHERE token = $1 AND expires > now()",
         )
         .bind(hashed(token))

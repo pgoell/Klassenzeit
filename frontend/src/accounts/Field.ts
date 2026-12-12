@@ -6,7 +6,7 @@ export const Field = <M>(
   h: Html.H<M>,
   options: {
     readonly label: string;
-    readonly type: "email" | "password";
+    readonly type: "email" | "password" | "text";
     /** What a password manager fills in: a token of the HTML autofill spec. */
     readonly autocomplete: string;
     readonly field: Validation.Field<unknown>;

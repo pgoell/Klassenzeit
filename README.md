@@ -27,6 +27,7 @@ The server reads its settings from the environment and does not start without th
 | `KLASSENZEIT_URL` | where users reach the app, no slash at the end; mailed links start with it |
 | `KLASSENZEIT_SMTP` | the mail server, such as `smtp://user:password@host:587?tls=required` |
 | `KLASSENZEIT_MAIL_FROM` | the sender of every mail |
+| `KLASSENZEIT_ADMIN` | the email address of the account that creates schools and says who plans for them; `admin@example.com` in development |
 
 The limits on mails and logins count by client, and take the client's address from the header `X-Real-Ip`. The reverse proxy in front must set that header itself and drop what a client sends.
 
