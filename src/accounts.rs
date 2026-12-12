@@ -33,6 +33,11 @@ const LINKS_PER_CLIENT: Limit = Limit {
     count: 10,
     within: HOUR,
 };
+/// A third of the day's sign-up mails, so one client cannot use them up.
+const LINKS_PER_CLIENT_A_DAY: Limit = Limit {
+    count: 20,
+    within: DAY,
+};
 const LINKS_PER_ADDRESS: Limit = Limit {
     count: 3,
     within: HOUR,
@@ -140,10 +145,15 @@ async fn send_link(
     Json(request): Json<LinkRequest>,
 ) -> Result<StatusCode, Failure> {
     let email = mail::address(&request.email).ok_or(Failure::BadAddress)?;
-    let by_client = format!("links {}", client(&headers));
+    let client = client(&headers);
+    let by_client = format!("links {client}");
+    let by_client_today = format!("links today {client}");
     let by_mailbox = format!("links {}", mail::mailbox(&email));
     let store = &accounts.store;
     if !store.allow(&by_client, LINKS_PER_CLIENT).await?
+        || !store
+            .allow(&by_client_today, LINKS_PER_CLIENT_A_DAY)
+            .await?
         || !store.allow(&by_mailbox, LINKS_PER_ADDRESS).await?
     {
         return Err(Failure::TooMany);

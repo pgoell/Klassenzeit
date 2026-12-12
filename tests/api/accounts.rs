@@ -226,10 +226,11 @@ async fn used_up_recovery_mails_do_not_tell_who_has_an_account(db: PgPool) {
 
     ask_link(&world, "register", "eve@example.com", "192.0.2.1").await;
     let mails = world.mails(3).await;
-    assert!(
-        mails[2].contains("To: eve@example.com"),
-        "a mail over the limit went out"
-    );
+    let to_ada = mails
+        .iter()
+        .filter(|mail| mail.contains("To: ada@example.com"))
+        .count();
+    assert_eq!(to_ada, 2, "a mail over the limit went out");
 }
 
 #[sqlx::test]
@@ -268,6 +269,27 @@ async fn one_client_or_ipv6_network_gets_ten_links_an_hour(db: PgPool) {
         (same, other),
         (StatusCode::TOO_MANY_REQUESTS, StatusCode::ACCEPTED)
     );
+}
+
+#[sqlx::test]
+async fn one_client_gets_twenty_links_a_day(db: PgPool) {
+    let world = World::new(db).await;
+    let mut accepted = 0;
+    for n in 0..30 {
+        let status = ask_link(
+            &world,
+            "register",
+            &format!("user{n}@example.com"),
+            "192.0.2.1",
+        )
+        .await;
+        accepted += i32::from(status == StatusCode::ACCEPTED);
+        sqlx::query("UPDATE attempts SET at = at - interval '30 minutes'")
+            .execute(&world.db)
+            .await
+            .unwrap();
+    }
+    assert_eq!(accepted, 20);
 }
 
 #[sqlx::test]
