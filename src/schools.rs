@@ -274,25 +274,17 @@ async fn change(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Everything below the school goes with it. The accounts of its planners stay. The half-year
-/// goes first, because its Stundentafeln and classes hold on to subjects and rooms.
+/// Everything below the school goes with it. The accounts of its planners stay.
 async fn remove(
     _: Admin,
     State(Schools { db, .. }): State<Schools>,
     Path(id): Path<i64>,
 ) -> Result<StatusCode, StatusCode> {
-    let mut change = db.begin().await.map_err(internal)?;
-    for delete in [
-        "DELETE FROM terms WHERE school = $1",
-        "DELETE FROM schools WHERE id = $1",
-    ] {
-        sqlx::query(delete)
-            .bind(id)
-            .execute(&mut *change)
-            .await
-            .map_err(internal)?;
-    }
-    change.commit().await.map_err(internal)?;
+    sqlx::query("DELETE FROM schools WHERE id = $1")
+        .bind(id)
+        .execute(&db)
+        .await
+        .map_err(internal)?;
     Ok(StatusCode::NO_CONTENT)
 }
 

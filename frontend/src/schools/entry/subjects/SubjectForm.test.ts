@@ -150,4 +150,18 @@ describe("SubjectForm", () => {
         .toHaveText("Taken.");
     }),
   );
+
+  it.effect("asks before it deletes, as teachers and rooms may have the subject", () =>
+    Effect.gen(function* () {
+      const subject = { id: 7, name: "Deutsch" };
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject });
+      const button = (name: string) => HtmlLocator.role("button", { name });
+      s.resolve(HtmlCommand.Focus, { found: true })
+        .click(button("Fach löschen"))
+        .click(button("Behalten"))
+        .click(button("Fach löschen"))
+        .click(button("Löschen"))
+        .emitted(SubjectFormEvents.RequestedRemove());
+    }),
+  );
 });

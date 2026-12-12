@@ -22,7 +22,7 @@ export async function classes(view: Bun.WebView) {
   await press("Klasse hinzufügen");
   await write("Name", "3a");
   await choose("Klassenraum", "204");
-  await pick("Lehrkraft hinzufügen", "Yilmaz");
+  await pick("Lehrkraft hinzufügen", "Yilmaz (Yil)");
   await press("Hinzufügen");
   await shows(".records tbody tr", "3aYilmaz204Grundschule, Klasse 3 und 4");
   await press("3a");

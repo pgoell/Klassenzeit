@@ -25,6 +25,8 @@ export const SubjectFormMessage = UiSchema.TaggedEnum({
   SubmittedForm: {},
   ClickedCancel: {},
   ClickedRemove: {},
+  ClickedKeep: {},
+  ConfirmedRemove: {},
   SucceededSaveSubject: {},
   FailedSaveSubject: { name: Schema.String, reason: Schema.String },
 });
@@ -76,6 +78,7 @@ export const SubjectFormNoDeps = Html.component({
     saving: Schema.Number,
     /** Close as soon as it has, unless it refuses one. */
     closing: Schema.Boolean,
+    asking: Schema.Boolean,
     refused: Schema.Array(Schema.Struct({ name: Schema.String, reason: Schema.String })),
   }),
   message: SubjectFormMessage,
@@ -87,6 +90,7 @@ export const SubjectFormNoDeps = Html.component({
       form: formOf($.props.subject?.name ?? ""),
       saving: 0,
       closing: false,
+      asking: false,
       refused: [],
     }).run(HtmlCommand.Focus.make({ ref: NameInput }).pipe(Command.asNoop)),
   update: {
@@ -113,7 +117,9 @@ export const SubjectFormNoDeps = Html.component({
     },
     ClickedCancel: ($) =>
       $.model.saving > 0 ? $.evolve({ closing: true }) : $.emit(SubjectFormEvents.Cancelled()),
-    ClickedRemove: ($) => $.emit(SubjectFormEvents.RequestedRemove()),
+    ClickedRemove: ($) => $.evolve({ asking: true }),
+    ClickedKeep: ($) => $.evolve({ asking: false }),
+    ConfirmedRemove: ($) => $.evolve({ asking: false }).emit(SubjectFormEvents.RequestedRemove()),
     SucceededSaveSubject: ($) => {
       const saving = $.model.saving - 1;
       const step = $.evolve({ saving }).emit(SubjectFormEvents.Saved());
@@ -180,6 +186,31 @@ export const SubjectFormNoDeps = Html.component({
             ),
           ),
         subject !== null &&
+          model.asking &&
+          h.div
+            .class("confirm")
+            .attrs({ role: "group", "aria-labelledby": "confirm-remove" })
+            .children(
+              h.p
+                .id("confirm-remove")
+                .children(
+                  `${subject.name} löschen? Das Fach verschwindet auch bei Lehrkräften und Räumen.`,
+                ),
+              h.div
+                .class("end")
+                .children(
+                  h.button
+                    .class("button quiet")
+                    .on("click", SubjectFormMessage.ClickedKeep())
+                    .children("Behalten"),
+                  h.button
+                    .class("button")
+                    .on("click", SubjectFormMessage.ConfirmedRemove())
+                    .children("Löschen"),
+                ),
+            ),
+        subject !== null &&
+          !model.asking &&
           h.button
             .class("plain")
             .disabled(model.saving > 0)

@@ -2,7 +2,7 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
-import { Picks } from "../record/Picks.ts";
+import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Class, Data } from "../SchoolData.ts";
 import { nameOf } from "./curricula.ts";
@@ -75,7 +75,7 @@ export const ClassForm = Html.component({
           name: valid.name,
           curriculum: Number(valid.curriculum),
           room: valid.room === "" ? null : Number(valid.room),
-          teachers,
+          teachers: stillThere(teachers, data.teachers),
         },
       },
       onEmit: {
@@ -121,7 +121,10 @@ export const ClassForm = Html.component({
           Picks(h, {
             label: "Klassenleitung",
             add: "Lehrkraft hinzufügen",
-            options: data.teachers,
+            options: data.teachers.map(({ id, name, short }) => ({
+              id,
+              name: `${name} (${short})`,
+            })),
             picked: teachers,
             onChange: (teachers) => ClassFormMessage.ChangedTeachers({ teachers }),
           }),

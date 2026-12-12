@@ -1,5 +1,8 @@
 //! The classes of a half-year, and the Stundentafeln that say how many hours of each subject
 //! they have. A Stundentafel is for one track, such as Grundschule, and one or more grades.
+//!
+//! What they refer to is checked when a change is committed. So a school goes in one step,
+//! and its classes do not hold on to its rooms meanwhile.
 
 use axum::{
     Json, Router,
@@ -117,7 +120,7 @@ async fn save_curriculum(
     .await
     .map_err(refusal)?;
     forget_unused_tracks(&mut change, school).await?;
-    change.commit().await.map_err(internal)
+    change.commit().await.map_err(refusal)
 }
 
 /// Nobody sees a track but through its Stundentafeln.
@@ -147,9 +150,9 @@ async fn remove_curriculum(
         .bind(id)
         .execute(&mut *change)
         .await
-        .map_err(removal)?;
+        .map_err(internal)?;
     forget_unused_tracks(&mut change, school).await?;
-    change.commit().await.map_err(internal)?;
+    change.commit().await.map_err(removal)?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -222,7 +225,7 @@ async fn save_class(
     .execute(&mut *change)
     .await
     .map_err(refusal)?;
-    change.commit().await.map_err(internal)
+    change.commit().await.map_err(refusal)
 }
 
 async fn remove_class(
