@@ -8,6 +8,7 @@ import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
 import { Counter } from "../counter/Counter.ts";
 import { AppRoute } from "../routes.ts";
+import { Avatar } from "./Avatar.ts";
 import { Brand } from "./Brand.ts";
 import { Landing } from "./Landing.ts";
 
@@ -89,7 +90,7 @@ export const HomePageNoDeps = Html.component({
                 .class("bar")
                 .children(
                   Brand(h),
-                  h.span.class("who").children(user.email),
+                  Avatar(h, user.email),
                   h.button
                     .class("button quiet")
                     .on("click", HomePageMessage.ClickedLogOut())

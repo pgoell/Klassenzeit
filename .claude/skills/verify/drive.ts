@@ -93,7 +93,7 @@ async function accounts(view: Bun.WebView) {
   const email = `ada-${Date.now()}@example.com`;
   const open = (path: string) => view.navigate(new URL(path, url).href);
   const startPage = async (after: string) => {
-    await until(`the start page after ${after}`, async () => (await view.evaluate<boolean>("!!document.querySelector('.who') && !document.querySelector('.popup') && location.pathname === '/'")) || undefined);
+    await until(`the start page after ${after}`, async () => (await view.evaluate<boolean>("!!document.querySelector('.avatar') && !document.querySelector('.popup') && location.pathname === '/'")) || undefined);
     note(`ok    ${after} ends on the start page, logged in and with no dialog`);
   };
 
@@ -123,9 +123,9 @@ async function accounts(view: Bun.WebView) {
   await shows("[role=alert]", "mindestens 12 Zeichen");
   await fill("password", "correct horse battery");
   await submit();
-  await shows(".who", email);
+  await shows(`.avatar[title="${email}"] + button`, "Abmelden");
   await view.navigate(url);
-  await shows(".who", email);
+  await shows(`.avatar[title="${email}"] + button`, "Abmelden");
   await counter(view);
 
   await view.click("header button");
@@ -138,7 +138,7 @@ async function accounts(view: Bun.WebView) {
   await view.navigate(await mailedLink(email, "Choose a new password"));
   await fill("password", "staple battery horse");
   await submit();
-  await shows(".who", email);
+  await shows(`.avatar[title="${email}"] + button`, "Abmelden");
   await view.click("header button");
   await shows("header .button", "Anmelden");
 
@@ -163,7 +163,7 @@ async function accounts(view: Bun.WebView) {
   }
   await open("/forgot");
   await shows(".popup h2", "Passwort vergessen?");
-  await shows(".who", email);
+  await shows(`.avatar[title="${email}"] + button`, "Abmelden");
   await picture("forgot-logged-in.png");
   await view.click(".popup .aside a");
   await startPage('"Zur Anmeldung" while logged in');

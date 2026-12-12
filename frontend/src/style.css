@@ -115,10 +115,13 @@ button {
   margin-right: auto;
 }
 
-.who {
+.avatar {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
   overflow: hidden;
-  color: var(--muted);
-  text-overflow: ellipsis;
+  border-radius: 50%;
+  shape-rendering: crispEdges;
 }
 
 .start,
