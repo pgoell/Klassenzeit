@@ -10,7 +10,7 @@ The page shows a number and two buttons that change it.
 
 ## How to get to it (user POV)
 
-- Open the address that `mise run fe:dev` prints.
+- Open the address that `mise run serve` prints, or <https://klassenzeit.pgoell.com>.
 
 ## Driving it with drive.ts
 

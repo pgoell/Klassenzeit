@@ -46,6 +46,11 @@ run = [
   "cd frontend && bun --bun run biome format --write",
 ]
 
+[tasks.serve]
+description = "Build the frontend and serve the app on http://127.0.0.1:3000"
+depends = ["fe:build"]
+run = "cargo run"
+
 [tasks."fe:dev"]
 description = "Run the frontend dev server"
 dir = "frontend"

@@ -9,7 +9,7 @@ Timetabler for schools
 
 ## Layout
 
-- `src/`: the library (`lib.rs`) and the executable (`main.rs`)
+- `src/`: the HTTP server, as the library (`lib.rs`) and the executable (`main.rs`) that reads its settings from the environment
 - `tests/`: integration tests, run by nextest
 - `frontend/`: the Effect UI app (bun, Vite); components and their tests sit side by side in `frontend/src/`
 
@@ -21,6 +21,7 @@ mise owns every command. `mise tasks` lists them.
 mise run test           # cargo nextest, doctests, vitest
 mise run lint           # cargo fmt --check, clippy, cargo deny, cargo machete, biome check, tsc --noEmit
 mise run fmt            # cargo fmt, biome format
+mise run serve          # the whole app on http://127.0.0.1:3000
 mise run fe:dev         # Vite dev server
 mise run fe:build       # build into frontend/dist
 mise run check-commits  # cocogitto on unpushed commits

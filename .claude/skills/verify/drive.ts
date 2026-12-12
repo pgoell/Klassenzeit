@@ -45,12 +45,11 @@ async function until<T>(what: string, read: () => Promise<T | undefined>, ms = 2
   throw new Error(`${what}: not within ${ms} ms`);
 }
 
-function cli() {
-  const build = run("cargo", "build", "--quiet");
-  expect("cargo build exit code", build.exitCode, 0);
-  const { exitCode, stdout } = run("target/debug/klassenzeit");
-  expect("klassenzeit exit code", exitCode, 0);
-  expect("klassenzeit stdout", stdout, "klassenzeit\n");
+async function http(url: string) {
+  const health = await fetch(new URL("/api/health", url));
+  expect("health route", `${health.status} ${await health.text()}`, "200 ok");
+  expect("unknown API route", (await fetch(new URL("/api/gone", url))).status, 404);
+  expect("a path the page routes gets the page", (await fetch(new URL("/some/route", url))).headers.get("content-type"), "text/html");
 }
 
 async function counter(view: Bun.WebView) {
@@ -77,18 +76,25 @@ async function counter(view: Bun.WebView) {
 
 const port = await freePort();
 const url = `http://127.0.0.1:${port}/`;
-const server = Bun.spawn(["mise", "run", "fe:dev", "--", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
+for (const cmd of [["mise", "run", "fe:build"], ["cargo", "build", "--quiet"]]) {
+  const { exitCode, stderr } = run(...cmd);
+  if (exitCode !== 0) {
+    console.error(`${cmd.join(" ")} failed\n${stderr}`);
+    process.exit(1);
+  }
+}
+const server = Bun.spawn(["target/debug/klassenzeit"], {
   cwd: root,
-  detached: true,
-  stdout: Bun.file(join(evidence, "vite.log")),
-  stderr: Bun.file(join(evidence, "vite.err.log")),
+  env: { ...process.env, KLASSENZEIT_ADDR: `127.0.0.1:${port}`, KLASSENZEIT_WEB: "frontend/dist" },
+  stdout: Bun.file(join(evidence, "server.log")),
+  stderr: Bun.file(join(evidence, "server.err.log")),
 });
 const pageErrors: string[] = [];
 let failed = false;
 
 try {
   note(`build ${run("git", "describe", "--always", "--dirty").stdout.trim()} at ${url}`);
-  const html = await until("vite answers", async () => (await fetch(url)).text());
+  const html = await until("the server answers", async () => (await fetch(url)).text());
   expect("page title", /<title>(.*)<\/title>/.exec(html)?.[1], "klassenzeit");
 
   await using view = new Bun.WebView({
@@ -99,10 +105,10 @@ try {
   });
   await view.navigate(url);
   await until("app renders", async () => (await view.evaluate<boolean>("!!document.querySelector('#app p')")) || undefined);
-  note("ok    doctor: our vite serves this checkout and the app renders");
+  note("ok    doctor: our server serves this checkout and the app renders");
 
   if (!doctorOnly) {
-    cli();
+    await http(url);
     await counter(view);
   }
   expect("errors in the page console", pageErrors.join("\n"), "");
@@ -110,8 +116,12 @@ try {
   failed = true;
   note(`FAIL  ${error instanceof Error ? error.message : error}`);
 } finally {
-  if (server.exitCode === null) process.kill(-server.pid, "SIGTERM");
-  await server.exited;
+  server.kill("SIGTERM");
+  const exitCode = await server.exited;
+  if (exitCode !== 0) {
+    failed = true;
+    note(`FAIL  server exit code after SIGTERM: ${exitCode}`);
+  }
   writeFileSync(join(evidence, "transcript.txt"), `${transcript.join("\n")}\n`);
   console.log(`evidence in ${relative(process.cwd(), evidence)}`);
 }

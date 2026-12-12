@@ -7,7 +7,7 @@ description: Run a change in the real klassenzeit and keep evidence that it work
 
 Passing tests are not this. To verify is to run what you changed the way its user will, and to keep what you saw.
 
-The app today is a binary that prints its name and a counter page. `features/README.md` lists what a user can reach and how to drive it.
+The app today is an HTTP server that serves a counter page. `features/README.md` lists what a user can reach and how to drive it.
 
 ## Launch
 
@@ -17,11 +17,11 @@ From the repo root, after `mise install` and `mise run install`:
 mise exec -- bun .claude/skills/verify/drive.ts
 ```
 
-This one command launches, checks, drives every flow in the feature map, keeps the evidence and cleans up. It takes a few seconds, exits 0 when every line says `ok`, and exits 1 with a `FAIL` line otherwise. It needs Google Chrome or Chromium on the machine, and there is no data or login to set up.
+This one command builds the frontend and the server, launches, checks, drives every flow in the feature map, keeps the evidence and cleans up. After the first build it takes a few seconds, exits 0 when every line says `ok`, and exits 1 with a `FAIL` line otherwise. It needs Google Chrome or Chromium on the machine, and there is no data or login to set up.
 
-Each run takes a free port and its own headless Chrome, so runs can go side by side, and none touches a dev server or browser that is already open. The app is ready when `#app p` is on the page. Vite answers before that.
+Each run takes a free port and its own headless Chrome, so runs can go side by side, and none touches a dev server or browser that is already open. The app is ready when `#app p` is on the page. The server answers before that.
 
-To look around by hand, start `mise run fe:dev -- --host 127.0.0.1 --port <free port> --strictPort`.
+To look around by hand, run `KLASSENZEIT_ADDR=127.0.0.1:<free port> mise run serve`.
 
 ## Doctor
 
@@ -29,13 +29,13 @@ To look around by hand, start `mise run fe:dev -- --host 127.0.0.1 --port <free 
 mise exec -- bun .claude/skills/verify/drive.ts --doctor
 ```
 
-It starts Vite from this checkout, checks the page title and that the app renders with no console error, prints the commit (`-dirty` with uncommitted changes), and stops. Run it first when anything looks off. `vite.log` and `vite.err.log` in the evidence folder say why a server did not start.
+It builds and starts the server from this checkout, checks the page title and that the app renders with no console error, prints the commit (`-dirty` with uncommitted changes), and stops. Run it first when anything looks off. `server.log` and `server.err.log` in the evidence folder say why a server did not start.
 
 ## Drive
 
-The flows that must always work are the functions `cli` and `counter` in `drive.ts`:
+The flows that must always work are the functions `http` and `counter` in `drive.ts`:
 
-- `target/debug/klassenzeit` prints `klassenzeit` and exits 0.
+- `/api/health` answers `ok`, an unknown path under `/api` answers 404, and any other path gets the page.
 - The page starts at 0, and `+` and `-` move the count by one, below zero too.
 
 When a change adds or alters something a user can reach, add its flow to `drive.ts` as a function that clicks and reads the page the way the user does, and its file to `features/`. Wait with `until` for the state you expect, never with a fixed sleep. Do not import the app's modules or set its model: that is what the tests in `frontend/src/` do.
@@ -46,13 +46,13 @@ Each run writes `target/verify/<time>/`, which git ignores:
 
 - `transcript.txt`: the commit and each step with the value it read
 - `counter.png`: the page after `+ + -`, so it shows 1
-- `vite.log`, `vite.err.log`: the dev server
+- `server.log`, `server.err.log`: the server
 
 Put the command and the transcript under Testing in the pull request. Open the screenshot yourself before you claim how something looks.
 
 ## Cleanup
 
-`drive.ts` stops the Vite process group and the Chrome it started, also after a failure, and leaves the evidence. Delete `target/verify/` when you no longer need it. Never stop Vite or Chrome by process name: another session may own it.
+`drive.ts` stops the server and the Chrome it started, also after a failure, and leaves the evidence. Delete `target/verify/` when you no longer need it. Never stop the server or Chrome by process name: another session may own it.
 
 ## Rules
 
