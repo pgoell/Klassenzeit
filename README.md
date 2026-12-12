@@ -38,4 +38,6 @@ The app runs at <https://klassenzeit.pgoell.com>. Each push to `master` builds a
 
 The Claude Code hook in `.claude/settings.json` needs `jq` on `PATH` or in mise's global config (`mise use -g jq`): it reads no project's mise config, so the `jq` above does not serve it.
 
+`.claude/settings.json` also turns on [pstack](https://github.com/cursor/plugins/tree/main/pstack), a Claude Code plugin for planning, reviewing and proving changes. Once per machine, run `claude plugin marketplace add cursor/plugins` and, in this repo, `claude plugin install pstack@cursor-plugins --scope project`. Then run `/pstack:setup-pstack` in a session: it writes which model takes which role to `~/.claude/rules/pstack-models.md`, outside the repo. [Its guide](https://github.com/cursor/plugins/blob/main/pstack/docs/guide/README.md) starts with a first task.
+
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org); the `commit-msg` hook checks them with cocogitto.
