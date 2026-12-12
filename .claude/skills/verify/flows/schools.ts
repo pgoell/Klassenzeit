@@ -1,6 +1,7 @@
 import { admin, expect, mailedLink, note, page, until, url } from "../tools.ts";
 import { giveFeedback, readFeedback } from "./feedback.ts";
 import { subjects } from "./subjects.ts";
+import { teachers } from "./teachers.ts";
 import { times } from "./times.ts";
 
 /** A school from its creation by the admin until its planner is gone again. */
@@ -72,6 +73,7 @@ export async function schools(view: Bun.WebView) {
   await subjects(view, "the planner", ["Musik"]);
   await giveFeedback(view);
   await times(view);
+  await teachers(view);
   await view.evaluate("fetch('/api/session', { method: 'DELETE' }).then(() => dispatchEvent(new Event('focus')))");
   await shows("header .button", "Anmelden");
   note("ok    logging out in another tab empties this one when it comes to the front");

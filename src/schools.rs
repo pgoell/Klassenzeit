@@ -6,6 +6,7 @@
 mod data;
 mod feedback;
 mod subjects;
+mod teachers;
 mod times;
 
 use std::error::Error;
@@ -50,6 +51,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
         .merge(data::routes())
         .merge(feedback::routes())
         .merge(subjects::routes())
+        .merge(teachers::routes())
         .merge(times::routes())
         .with_state(Schools {
             db: config.database.clone(),

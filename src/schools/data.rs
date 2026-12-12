@@ -24,6 +24,23 @@ SELECT json_build_object(
                                  ORDER BY name COLLATE "de-x-icu", id), '[]')
         FROM subjects WHERE school = $1
     ),
+    'teachers', (
+        SELECT coalesce(json_agg(json_build_object(
+            'id', id, 'name', name, 'short', short,
+            'hours', (SELECT hours FROM teacher_terms WHERE teacher = teachers.id),
+            'subjects', (
+                SELECT coalesce(json_agg(subject ORDER BY subjects.name COLLATE "de-x-icu"), '[]')
+                FROM teacher_subjects JOIN subjects ON subjects.id = subject
+                WHERE teacher = teachers.id
+            ),
+            'absences', (
+                SELECT coalesce(json_agg(json_build_object('weekday', weekday, 'period', period)
+                                         ORDER BY weekday, period), '[]')
+                FROM teacher_absences WHERE teacher = teachers.id
+            )
+        ) ORDER BY name COLLATE "de-x-icu", id), '[]')
+        FROM teachers WHERE school = $1
+    ),
     'term', (
         SELECT json_build_object(
             'starts', starts,

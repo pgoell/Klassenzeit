@@ -88,7 +88,7 @@ export const OverviewNoDeps = Html.component({
       h.div.class("work").children(
         schools.length === 0
           ? h.p.class("state").children("Noch gibt es keine Schulen.")
-          : h.table.class("schools").children(
+          : h.table.class("list schools").children(
               h.thead.children(
                 h.tr.children(
                   h.th.attr("scope", "col").children("Name"),
