@@ -813,6 +813,11 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   color: var(--ink);
 }
 
+.fields {
+  display: grid;
+  gap: 1.25rem;
+}
+
 fieldset {
   min-width: 0;
   margin: 0;
