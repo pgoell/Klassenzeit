@@ -2,8 +2,8 @@ import { Component } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { NewSchool } from "./NewSchool.ts";
-import { Planners } from "./Planners.ts";
+import { NewSchool } from "./admin/NewSchool.ts";
+import { Planners } from "./admin/Planners.ts";
 import { GetSchools, Schools, states } from "./Schools.ts";
 
 /** The start page's schools: the own ones, or all of them with their planners for the admin. */
