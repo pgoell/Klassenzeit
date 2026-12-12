@@ -44,6 +44,11 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
       "Das Cookie ist für die Anmeldung unbedingt erforderlich und braucht deshalb keine Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Rechtsgrundlage für die Verarbeitung ist Art. 6 Abs. 1 lit. b DSGVO.",
     ),
 
+    h.h2("Wenn Sie für eine Schule planen"),
+    h.p(
+      "Ich kann Ihr Konto einer Schule zuordnen. Dann speichere ich, für welche Schule Sie planen, und sehe dort Ihre E-Mail-Adresse. Andere Planende sehen weder Ihre Adresse noch Ihre Zuordnung. Die Zuordnung bleibt, bis ich sie entferne oder das Konto oder die Schule gelöscht wird. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Ohne die Zuordnung kann ich Ihnen die Schule nicht zeigen.",
+    ),
+
     h.h2("Schutz vor Missbrauch"),
     h.p(
       "Damit niemand Passwörter durchprobiert oder massenhaft Mails auslöst, zählt der Server Anmeldeversuche und angeforderte Mails. Dazu speichert er die IP-Adresse, bei IPv6 nur die ersten 64 Bit, und die eingegebene E-Mail-Adresse, auch wenn es zu ihr kein Konto gibt. Nach einem Tag werden diese Einträge nicht mehr gebraucht. Der Server löscht sie beim nächsten gezählten Versuch.",
@@ -54,7 +59,7 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
 
     h.h2("Sicherungskopien"),
     h.p(
-      "Jede Nacht wird die ganze Datenbank gesichert, also Konten, Links, Anmeldungen und die Einträge zum Schutz vor Missbrauch. Die Kopien außerhalb des Servers sind verschlüsselt. Einzelne Kopien bleiben bis zu zwölf Monate. So lange können auch gelöschte Daten noch darin stehen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist, die Daten nach einem Ausfall wiederherstellen zu können.",
+      "Jede Nacht wird die ganze Datenbank gesichert, also Konten, Zuordnungen zu Schulen, Links, Anmeldungen und die Einträge zum Schutz vor Missbrauch. Die Kopien außerhalb des Servers sind verschlüsselt. Einzelne Kopien bleiben bis zu zwölf Monate. So lange können auch gelöschte Daten noch darin stehen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist, die Daten nach einem Ausfall wiederherstellen zu können.",
     ),
 
     h.h2("Wer außer mir Daten bekommt"),

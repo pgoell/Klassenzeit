@@ -196,7 +196,7 @@ async function legal(view: Bun.WebView) {
   for (const [device, width, height] of [["desktop", 1280, 800], ["phone", 360, 740]] as const) {
     await view.resize(width, height);
     await open("/");
-    await shows("footer", "Impressum");
+    await shows(".hero h1", "Stundenplan");
     expect(`the links are in view on the ${device} landing page`, await view.evaluate("document.querySelector('footer').getBoundingClientRect().bottom <= innerHeight"), true);
     await picture(`landing-${device}.png`);
     await open("/signup");
