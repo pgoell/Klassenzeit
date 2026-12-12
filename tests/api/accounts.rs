@@ -207,6 +207,32 @@ async fn no_answer_tells_whether_an_address_has_an_account(db: PgPool) {
 }
 
 #[sqlx::test]
+async fn used_up_recovery_mails_do_not_tell_who_has_an_account(db: PgPool) {
+    let world = World::new(db).await;
+    sign_up(&world, "ada@example.com").await;
+    sqlx::query("INSERT INTO attempts (who) SELECT 'mails reset' FROM generate_series(1, 29)")
+        .execute(&world.db)
+        .await
+        .unwrap();
+
+    ask_link(&world, "reset", "ada@example.com", "192.0.2.1").await;
+    world.mails(2).await;
+    let known = ask_link(&world, "reset", "ada@example.com", "192.0.2.1").await;
+    let unknown = ask_link(&world, "reset", "bob@example.com", "192.0.2.1").await;
+    assert_eq!(
+        (known, unknown),
+        (StatusCode::ACCEPTED, StatusCode::ACCEPTED)
+    );
+
+    ask_link(&world, "register", "eve@example.com", "192.0.2.1").await;
+    let mails = world.mails(3).await;
+    assert!(
+        mails[2].contains("To: eve@example.com"),
+        "a mail over the limit went out"
+    );
+}
+
+#[sqlx::test]
 async fn one_mailbox_gets_three_links_an_hour_however_it_is_spelled(db: PgPool) {
     let world = World::new(db).await;
     let spellings = [

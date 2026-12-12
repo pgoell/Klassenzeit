@@ -132,49 +132,55 @@ fn password_page(url: &str, token: &str) -> String {
     format!("{url}/password#{token}")
 }
 
-/// Gives nothing away about whether the address has an account: the limits are checked
-/// before the account is looked up, and the answer does not wait for the mail.
+/// Answers before it looks the account up, so neither the answer nor the time it takes
+/// tells whether the address has one.
 async fn send_link(
     State(accounts): Shared,
     headers: HeaderMap,
     Json(request): Json<LinkRequest>,
 ) -> Result<StatusCode, Failure> {
     let email = mail::address(&request.email).ok_or(Failure::BadAddress)?;
+    let by_client = format!("links {}", client(&headers));
+    let by_mailbox = format!("links {}", mail::mailbox(&email));
     let store = &accounts.store;
-    if !store
-        .allow(&format!("links {}", client(&headers)), LINKS_PER_CLIENT)
-        .await?
-        || !store
-            .allow(
-                &format!("links {}", mail::mailbox(&email)),
-                LINKS_PER_ADDRESS,
-            )
-            .await?
+    if !store.allow(&by_client, LINKS_PER_CLIENT).await?
+        || !store.allow(&by_mailbox, LINKS_PER_ADDRESS).await?
     {
         return Err(Failure::TooMany);
     }
-
-    let (budget, limit) = match request.purpose {
-        Purpose::Register => ("mails register", SIGN_UP_MAILS),
-        Purpose::Reset => ("mails reset", RECOVERY_MAILS),
-    };
-    if !store.has_room(budget, limit).await? {
-        eprintln!("accounts: {budget}: the day's mails are used up");
+    if matches!(request.purpose, Purpose::Register)
+        && !store.allow("mails register", SIGN_UP_MAILS).await?
+    {
         return Err(Failure::MailsUsedUp);
     }
-
-    let known = store.has_account(&email).await?;
-    let wanted = matches!(request.purpose, Purpose::Register) || known;
-    if wanted && store.allow(budget, limit).await? {
-        let token = store.add_link(&email, LINK_LIFE).await?;
-        let link = password_page(&accounts.url, &token);
-        tokio::spawn(async move {
-            if let Err(error) = accounts.mailer.send_link(&email, &link, known).await {
-                eprintln!("accounts: a mail was not sent: {error}");
-            }
-        });
-    }
+    tokio::spawn(async move {
+        if let Err(error) = mail_link(&accounts, &email, request.purpose).await {
+            eprintln!("accounts: a mail was not sent: {error}");
+        }
+    });
     Ok(StatusCode::ACCEPTED)
+}
+
+/// Mails no link to recover an address without an account. When the day's recovery mails
+/// are used up only the log says so: they are counted for accounts alone, so an answer
+/// would tell who has one.
+async fn mail_link(
+    accounts: &Accounts,
+    email: &str,
+    purpose: Purpose,
+) -> Result<(), Box<dyn Error + Send + Sync>> {
+    let known = accounts.store.has_account(email).await?;
+    if matches!(purpose, Purpose::Reset) {
+        if !known {
+            return Ok(());
+        }
+        if !accounts.store.allow("mails reset", RECOVERY_MAILS).await? {
+            return Err("the day's recovery mails are used up".into());
+        }
+    }
+    let token = accounts.store.add_link(email, LINK_LIFE).await?;
+    let link = password_page(&accounts.url, &token);
+    accounts.mailer.send_link(email, &link, known).await
 }
 
 #[derive(Deserialize)]
@@ -198,7 +204,7 @@ async fn set_password(
         .ok_or(Failure::DeadLink)?;
     let hash = accounts.passwords.hash(request.password).await?;
     let account = accounts.store.set_password(&email, &hash).await?;
-    accounts.store.forget(&format!("login {email}")).await?;
+    accounts.store.forget(&logins_to(&email)).await?;
     open_session(&accounts, jar, account).await
 }
 
@@ -219,7 +225,7 @@ async fn log_in(
     let email = mail::address(&request.email).ok_or(Failure::WrongLogin)?;
     let store = &accounts.store;
     let by_client = format!("login {}", client(&headers));
-    let by_account = format!("login {email}");
+    let by_account = logins_to(&email);
     if !store.allow(&by_client, FAILED_LOGINS_PER_CLIENT).await?
         || !store.allow(&by_account, FAILED_LOGINS_PER_ACCOUNT).await?
     {
@@ -282,6 +288,10 @@ async fn log_out(
         StatusCode::NO_CONTENT,
         jar.remove(session_cookie(String::new())),
     ))
+}
+
+fn logins_to(email: &str) -> String {
+    format!("login {email}")
 }
 
 /// Who is asking, as the reverse proxy saw it. One household or one server has a whole

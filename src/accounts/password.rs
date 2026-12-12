@@ -9,10 +9,12 @@ type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 /// the memory of the machine.
 const AT_ONCE: usize = 2;
 
-/// Length is what makes a password hard to guess, so it is the only rule. The upper bound
-/// keeps a request from making the server hash megabytes.
+/// Keeps a request from making the server hash megabytes.
+const MAX_BYTES: usize = 1024;
+
+/// Length is what makes a password hard to guess, so it is the only rule.
 pub fn is_acceptable(password: &str) -> bool {
-    password.chars().count() >= 12 && password.len() <= 1024
+    password.chars().count() >= 12 && password.len() <= MAX_BYTES
 }
 
 pub struct Passwords {
@@ -41,7 +43,7 @@ impl Passwords {
         let known = hash.is_some();
         let hash = hash.unwrap_or_else(|| self.nobody.clone());
         let right = spawn_blocking(move || {
-            password.len() <= 1024
+            password.len() <= MAX_BYTES
                 && Argon2::default()
                     .verify_password(password.as_bytes(), hash.as_str())
                     .is_ok()

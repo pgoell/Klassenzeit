@@ -4,9 +4,16 @@ mod accounts;
 
 use std::{error::Error, path::PathBuf};
 
-use axum::{Router, http::StatusCode, routing::get};
+use axum::{
+    Router,
+    http::{HeaderValue, StatusCode, header::CACHE_CONTROL},
+    routing::get,
+};
 use sqlx::PgPool;
-use tower_http::services::{ServeDir, ServeFile};
+use tower_http::{
+    services::{ServeDir, ServeFile},
+    set_header::SetResponseHeaderLayer,
+};
 
 pub struct Config {
     /// The folder with the built frontend.
@@ -21,6 +28,9 @@ pub struct Config {
 }
 
 /// Serves the API under `/api` and the built frontend everywhere else.
+/// Browsers ask again before they use a stored copy, so after a deploy nobody gets an old
+/// page whose scripts are gone.
+///
 /// Brings the tables up to date first.
 ///
 /// Any path that is no file gets `index.html`, because the page does its own routing.
@@ -37,5 +47,9 @@ pub async fn app(config: &Config) -> Result<Router, Box<dyn Error>> {
     Ok(Router::new()
         .nest("/api", api)
         .nest_service("/assets", ServeDir::new(config.web.join("assets")))
-        .fallback_service(ServeDir::new(&config.web).fallback(index)))
+        .fallback_service(ServeDir::new(&config.web).fallback(index))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            CACHE_CONTROL,
+            HeaderValue::from_static("no-cache"),
+        )))
 }

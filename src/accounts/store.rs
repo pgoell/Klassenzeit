@@ -45,15 +45,6 @@ impl Store {
         Ok(allowed == 1)
     }
 
-    pub async fn has_room(&self, who: &str, limit: Limit) -> Result<bool> {
-        sqlx::query_scalar("SELECT count(*) < $3 FROM attempts WHERE who = $1 AND at > now() - $2")
-            .bind(who)
-            .bind(limit.within)
-            .bind(limit.count)
-            .fetch_one(&self.0)
-            .await
-    }
-
     pub async fn forget(&self, who: &str) -> Result<()> {
         sqlx::query("DELETE FROM attempts WHERE who = $1")
             .bind(who)

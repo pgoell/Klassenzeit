@@ -7,7 +7,7 @@ People sign up with an email address and a password, and recover the password by
 - `sign-up` mails a link that lets its owner choose a password, then logs them in.
 - `recover` does the same for an address that has an account, and ends its old password and sessions.
 - `log-in`, `log-out`.
-- `limits` stop guessing and mail floods with 429, and with 503 when the day's mails are used up.
+- `limits` stop guessing and mail floods with 429, and sign-ups with 503 when the day's mails are used up.
 
 ## How to get to it (user POV)
 
