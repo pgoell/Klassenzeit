@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Schema } from "effect";
-import { DataTag, SchoolData, Term } from "../SchoolData.ts";
+import { DataTag, SchoolData, Teacher, Term } from "../SchoolData.ts";
 import { after, suggestion } from "./suggestion.ts";
 
 export const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"] as const;
@@ -64,7 +64,11 @@ const changed = (
  */
 export const TimesFormNoDeps = Html.component({
   name: "TimesForm",
-  props: Schema.Struct({ school: Schema.Number, stored: Schema.NullOr(Term) }),
+  props: Schema.Struct({
+    school: Schema.Number,
+    stored: Schema.NullOr(Term),
+    absences: Teacher.fields.absences,
+  }),
   model: Schema.Struct({
     draft: Schema.NullOr(Term),
     suggested: Term,
@@ -128,6 +132,10 @@ export const TimesFormNoDeps = Html.component({
     const { state, error } = model;
     const { stored } = h.props;
     const term = termOf({ model, props: h.props });
+    const forgets = h.props.absences.some(
+      ({ weekday, period }) =>
+        !term.periods.some((one) => one.number === period && one.weekdays.includes(weekday)),
+    );
     const time = (
       label: string,
       value: string,
@@ -217,6 +225,12 @@ export const TimesFormNoDeps = Html.component({
                 .on("click", TimesFormMessage.ClickedRemove())
                 .children("Letzte Stunde entfernen"),
           ),
+        forgets &&
+          h.p
+            .attr("role", "status")
+            .children(
+              "In einer Stunde, die es dann nicht mehr gibt, ist eine Lehrkraft als nicht da eingetragen. Wenn Sie speichern, geht dieser Eintrag verloren.",
+            ),
         error !== "" && h.p.attr("role", "alert").children(error),
         h.div.class("end").children(
           h.button

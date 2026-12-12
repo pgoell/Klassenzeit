@@ -1,4 +1,5 @@
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { after, suggestion } from "./suggestion.ts";
@@ -15,7 +16,11 @@ const initial = {
 describe("TimesForm", () => {
   it.effect("changes times and days, adds a lesson and saves all of it", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: initial });
+      const s = yield* HtmlScene.make(TimesFormNoDeps, {
+        school: 1,
+        stored: initial,
+        absences: [],
+      });
       s.type(HtmlLocator.label("Ende der 1. Stunde"), "08:50")
         .click(button("Freitag, 1. Stunde findet statt"))
         .click(button("Stunde hinzufügen"))
@@ -42,9 +47,22 @@ describe("TimesForm", () => {
     }),
   );
 
+  it.effect("says when a teacher's absence goes with a lesson", () =>
+    Effect.gen(function* () {
+      const absences = [{ weekday: 5, period: 1 }];
+      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: initial, absences });
+      const notice = Locator.text("geht dieser Eintrag verloren");
+      s.expect(notice)
+        .toBeAbsent()
+        .click(button("Freitag, 1. Stunde findet statt"))
+        .expect(notice)
+        .toExist();
+    }),
+  );
+
   it.effect("suggests times to a school that has none", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: null });
+      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: null, absences: [] });
       s.expect(HtmlLocator.label("Beginn der 6. Stunde")).toHaveValue("12:25");
     }),
   );

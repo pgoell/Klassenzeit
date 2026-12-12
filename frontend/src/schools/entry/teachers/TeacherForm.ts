@@ -2,7 +2,7 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
-import { Picks } from "../record/Picks.ts";
+import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Teacher } from "../SchoolData.ts";
 import { colourOf } from "../subjects/colour.ts";
@@ -46,7 +46,7 @@ export const TeacherFormMessage = UiSchema.TaggedEnum({
 
 export const TeacherFormEvents = UiSchema.TaggedEnum({ Closed: {} });
 
-/** Suggests the first letters of the name until someone types other ones. */
+/** Suggests the first letters of a new name until someone types other ones. */
 const shortOf = (name: string) => name.trim().slice(0, 3);
 
 export const TeacherForm = Html.component({
@@ -79,7 +79,9 @@ export const TeacherForm = Html.component({
       const form = TeacherValidation.change($.model.form, "name", value);
       return $.evolve({
         form:
-          short === shortOf(name) ? TeacherValidation.change(form, "short", shortOf(value)) : form,
+          $.props.teacher === null && short === shortOf(name)
+            ? TeacherValidation.change(form, "short", shortOf(value))
+            : form,
       });
     },
     UpdatedShort: ($, { value }) =>
@@ -116,8 +118,10 @@ export const TeacherForm = Html.component({
           name: valid.name,
           short: valid.short,
           hours: hoursOf(valid.hours),
-          subjects,
-          absences,
+          subjects: stillThere(subjects, data.subjects),
+          absences: absences.filter(({ weekday, period }) =>
+            periods.some((one) => one.number === period && one.weekdays.includes(weekday)),
+          ),
         },
       },
       onEmit: {

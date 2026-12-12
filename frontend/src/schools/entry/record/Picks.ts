@@ -6,6 +6,12 @@ interface Option {
   readonly colour?: string;
 }
 
+/** Without those that someone else has deleted since they were picked. */
+export const stillThere = (
+  picked: ReadonlyArray<number>,
+  options: ReadonlyArray<{ readonly id: number }>,
+) => picked.filter((id) => options.some((one) => one.id === id));
+
 /** Names as chips, in the order of `options`. */
 export const Chips = <M>(
   h: Html.H<M>,

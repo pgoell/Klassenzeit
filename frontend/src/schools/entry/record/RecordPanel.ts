@@ -116,7 +116,10 @@ export const RecordPanelNoDeps = Html.component({
           .attr("novalidate", "")
           .on("submit", RecordPanelMessage.SubmittedForm())
           .children(
-            h.slots.fields,
+            h.fieldset
+              .class("fields")
+              .disabled(doing === "saving")
+              .children(h.slots.fields),
             error !== "" && h.p.attr("role", "alert").children(error),
             h.div.class("end").children(
               h.button
