@@ -36,10 +36,11 @@ struct InPath {
     subject: i64,
 }
 
-/// A school has each name once.
+/// A school has each name once, and may be gone since the account was checked.
 fn refusal(error: sqlx::Error) -> StatusCode {
     match error.as_database_error() {
         Some(refused) if refused.is_unique_violation() => StatusCode::CONFLICT,
+        Some(refused) if refused.is_foreign_key_violation() => StatusCode::NOT_FOUND,
         _ => internal(error),
     }
 }

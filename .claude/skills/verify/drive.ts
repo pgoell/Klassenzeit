@@ -291,7 +291,10 @@ async function schools(view: Bun.WebView) {
   expect("forms a planner sees", await view.evaluate("document.querySelectorAll('.start form').length"), 0);
   await pictures("planner");
   await subjects(view, "the planner", ["Musik"]);
-  await logOut();
+
+  await view.evaluate("fetch('/api/session', { method: 'DELETE' }).then(() => dispatchEvent(new Event('focus')))");
+  await shows("header .button", "Anmelden");
+  note("ok    logging out in another tab empties this one when it comes to the front");
 
   const address = await view.evaluate<string>("location.href");
   await signUp(`stranger-${Date.now()}@example.com`);

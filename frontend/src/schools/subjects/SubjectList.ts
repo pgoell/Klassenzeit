@@ -99,6 +99,10 @@ export const SubjectListNoDeps = Html.component({
               );
             }),
           ),
+      AsyncResult.isSuccess(result) &&
+        model.renaming !== null &&
+        !subjects.some(({ id }) => id === model.renaming) &&
+        h.p.attr("role", "alert").children("Das Fach, das Sie umbenennen, gibt es nicht mehr."),
       model.error !== "" && h.p.attr("role", "alert").children(model.error),
       SubjectForm(h, {
         key: "new",

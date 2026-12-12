@@ -24,10 +24,13 @@ describe("SubjectForm", () => {
         subject: null,
         name: "Deutsch",
       });
-      s.resolve(SaveSubject, SubjectFormMessage.SucceededSaveSubject())
+      s.expect(name)
+        .toHaveValue("")
+        .type(name, "Sport")
+        .resolve(SaveSubject, SubjectFormMessage.SucceededSaveSubject())
         .emitted(SubjectFormEvents.Saved())
         .expect(name)
-        .toHaveValue("");
+        .toHaveValue("Sport");
     }),
   );
 
@@ -36,12 +39,35 @@ describe("SubjectForm", () => {
       const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
       s.type(HtmlLocator.label("Neues Fach"), "Deutsch")
         .click(add)
-        .resolve(SaveSubject, SubjectFormMessage.FailedSaveSubject({ reason: "Taken." }))
+        .resolve(
+          SaveSubject,
+          SubjectFormMessage.FailedSaveSubject({ name: "Deutsch", reason: "Taken." }),
+        )
         .expect(alert)
         .toHaveText("Taken.")
+        .expect(HtmlLocator.label("Neues Fach"))
+        .toHaveValue("Deutsch")
         .click(add)
         .resolve(SaveSubject, SubjectFormMessage.SucceededSaveSubject())
         .emitted(SubjectFormEvents.Saved());
+    }),
+  );
+
+  it.effect("says which name was refused when the next one is already typed", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const name = HtmlLocator.label("Neues Fach");
+      s.type(name, "Deutsch")
+        .click(add)
+        .type(name, "Sport")
+        .resolve(
+          SaveSubject,
+          SubjectFormMessage.FailedSaveSubject({ name: "Deutsch", reason: "Taken." }),
+        )
+        .expect(alert)
+        .toHaveText("Deutsch: Taken.")
+        .expect(name)
+        .toHaveValue("Sport");
     }),
   );
 

@@ -30,6 +30,17 @@ describe("SubjectList", () => {
     }),
   );
 
+  it.effect("says so when the subject goes away during the rename", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", subjects)
+        .click(rename)
+        .loaded("subjects", subjects.slice(1))
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText("Das Fach, das Sie umbenennen, gibt es nicht mehr.");
+    }),
+  );
+
   it.effect("removes a subject, and says why when it cannot", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });

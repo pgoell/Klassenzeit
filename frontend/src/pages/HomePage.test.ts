@@ -1,10 +1,10 @@
-import { Router } from "@effect/ui";
+import { Component, Router } from "@effect/ui";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Dialog, DialogEvents } from "@effect/ui-kit/Dialog";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import { Refused } from "../accounts/Api.ts";
-import { HomePageMessage, HomePageNoDeps } from "./HomePage.ts";
+import { HomePageMessage, HomePageNoDeps, RecheckSession } from "./HomePage.ts";
 
 describe("HomePage", () => {
   it.effect("invites visitors who are not logged in to register", () =>
@@ -26,6 +26,20 @@ describe("HomePage", () => {
         .toHaveText("Der Server antwortet nicht.")
         .expect(HtmlLocator.role("link", { name: "Registrieren" }))
         .toHaveAttribute("href", "/signup");
+    }),
+  );
+
+  it.effect("asks again who is logged in when the window comes to the front", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(HomePageNoDeps, { dialog: null });
+      const logOut = HtmlLocator.role("button", { name: "Abmelden" });
+      s.loaded("session", Option.some({ email: "ada@example.com" }))
+        .fireWindow("focus")
+        .expectExact(RecheckSession)
+        .resolve(RecheckSession, Component.noop)
+        .loaded("session", Option.none())
+        .expect(logOut)
+        .toBeAbsent();
     }),
   );
 
@@ -66,7 +80,7 @@ describe("HomePage", () => {
         .childEmit(Dialog, "reset", DialogEvents.RequestedClose({ reason: "escape-key" }))
         .expectExact(Router.Replace)
         .resolve(Router.Replace, "navigated");
-      assert.deepStrictEqual(s.subscriptions, []);
+      assert.notInclude(s.subscriptions, "signedIn");
     }),
   );
 });
