@@ -4,6 +4,7 @@ import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AppRoute, Part, parts } from "../routes.ts";
 import { SubjectList } from "./entry/subjects/SubjectList.ts";
+import { TeachersPage } from "./entry/teachers/TeachersPage.ts";
 import { TimesPage } from "./entry/times/TimesPage.ts";
 import { FeedbackButton } from "./feedback/FeedbackButton.ts";
 import { GetSchools, Schools } from "./Schools.ts";
@@ -40,9 +41,14 @@ export const SchoolPageNoDeps = Html.component({
     if (school === undefined) {
       return h.p("Diese Schule gibt es nicht, oder Ihr Konto gehört nicht zu ihr.");
     }
-    return part === "times"
-      ? TimesPage(h, { props: { school: id } })
-      : SubjectList(h, { props: { school: id } });
+    switch (part) {
+      case "teachers":
+        return TeachersPage(h, { props: { school: id } });
+      case "times":
+        return TimesPage(h, { props: { school: id } });
+      default:
+        return SubjectList(h, { props: { school: id } });
+    }
   },
 });
 

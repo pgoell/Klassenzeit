@@ -1,0 +1,107 @@
+import { HtmlCommand } from "@effect/ui/html";
+import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
+import { assert, describe, it } from "@effect/vitest";
+import { Effect } from "effect";
+import { RecordPanel, RecordPanelEvents } from "../record/RecordPanel.ts";
+import { absencesInShort } from "./absences.ts";
+import { TeacherForm, TeacherFormEvents } from "./TeacherForm.ts";
+import { TeachersPageNoDeps } from "./TeachersPage.ts";
+
+const week = [1, 2, 3, 4, 5];
+const periods = [1, 2, 3, 4].map((number) => ({
+  number,
+  starts: "08:00",
+  ends: "08:45",
+  weekdays: number === 4 ? [1, 2] : week,
+}));
+const adler = {
+  id: 7,
+  name: "Adler",
+  short: "Adl",
+  hours: 13.5,
+  subjects: [2],
+  absences: [{ weekday: 2, period: 4 }],
+};
+const data = {
+  subjects: [
+    { id: 1, name: "Deutsch" },
+    { id: 2, name: "Musik" },
+  ],
+  teachers: [adler],
+  term: { starts: "2026-08-01", ends: "2027-01-31", periods },
+};
+const button = (name: string) => HtmlLocator.role("button", { name });
+
+describe("TeachersPage", () => {
+  it.effect("opens a teacher and closes the form again", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeachersPageNoDeps, { school: 1 });
+      s.loaded("data", data)
+        .expect(Locator.text("13,5"))
+        .toExist()
+        .expect(Locator.text("Di 4. Std."))
+        .toExist()
+        .click(button("Adler"))
+        .childEmit(TeacherForm, "7", TeacherFormEvents.Closed())
+        .resolve(HtmlCommand.Focus, { found: true })
+        .click(button("Lehrkraft hinzufügen"))
+        .childEmit(TeacherForm, "new", TeacherFormEvents.Closed())
+        .resolve(HtmlCommand.Focus, { found: true });
+    }),
+  );
+
+  it.effect("asks for the times first", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeachersPageNoDeps, { school: 1 });
+      s.loaded("data", { ...data, teachers: [], term: null })
+        .expect(HtmlLocator.role("link", { name: "Zeiten" }))
+        .toHaveAttribute("href", "/schools/1/times")
+        .expect(button("Lehrkraft hinzufügen"))
+        .toBeAbsent();
+    }),
+  );
+});
+
+describe("TeacherForm", () => {
+  it.effect("says what is missing", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeacherForm, { school: 1, data, teacher: null });
+      s.childEmit(RecordPanel, RecordPanelEvents.Submitted())
+        .expect(Locator.text("Bitte geben Sie einen Namen ein."))
+        .toExist()
+        .type(HtmlLocator.label("Deputat (Stunden pro Woche)"), "viele")
+        .expect(Locator.text("Bitte geben Sie eine Zahl wie 25 oder 13,5 ein."))
+        .toExist();
+    }),
+  );
+
+  it.effect("suggests a Kürzel until another one is typed", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeacherForm, { school: 1, data, teacher: null });
+      const name = HtmlLocator.label("Name");
+      const short = HtmlLocator.label("Kürzel");
+      s.type(name, "Yilmaz")
+        .expect(short)
+        .toHaveValue("Yil")
+        .type(short, "YZ")
+        .type(name, "Yildiz")
+        .expect(short)
+        .toHaveValue("YZ");
+    }),
+  );
+});
+
+describe("absencesInShort", () => {
+  it("names whole days, late lessons and single ones", () => {
+    const away = (...lessons: Array<[number, number]>) =>
+      absencesInShort(
+        lessons.map(([weekday, period]) => ({ weekday, period })),
+        periods,
+      );
+    assert.strictEqual(away(), "");
+    assert.strictEqual(away([3, 1], [3, 2], [3, 3]), "Mi");
+    assert.strictEqual(away([1, 3], [1, 4], [2, 1]), "Mo ab 3. Std., Di 1. Std.");
+    assert.strictEqual(away([1, 1], [1, 3]), "Mo 1., 3. Std.");
+  });
+});

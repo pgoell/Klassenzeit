@@ -20,10 +20,34 @@ export const Term = Schema.Struct({
   periods: Schema.Array(Period),
 });
 
+const Absence = Schema.Struct({ weekday: Schema.Number, period: Schema.Number });
+
+export const Teacher = Schema.Struct({
+  id: Schema.Number,
+  name: Schema.String,
+  short: Schema.String,
+  /** Per week. Nothing when the half-year is new to the teacher. */
+  hours: Schema.NullOr(Schema.Number),
+  subjects: Schema.Array(Schema.Number),
+  absences: Schema.Array(Absence),
+});
+
 export const Data = Schema.Struct({
   subjects: Schema.Array(Subject),
+  teachers: Schema.Array(Teacher),
   term: Schema.NullOr(Term),
 });
+
+/** What a school has a list of, and why the server may not take one. */
+const kinds = {
+  teachers: {
+    404: "Diese Lehrkraft, ein Fach oder eine Stunde gibt es nicht mehr. Bitte laden Sie die Seite neu.",
+    409: "Dieses Kürzel hat schon eine andere Lehrkraft.",
+    422: "Bitte prüfen Sie die Angaben. Name und Kürzel dürfen höchstens 200 Zeichen haben, das Deputat höchstens 99 Stunden.",
+  },
+} as const;
+
+export const Kind = Schema.Literals(Object.keys(kinds) as ReadonlyArray<keyof typeof kinds>);
 
 /** Everything a school has entered, as the server's `/api` gives and takes it. */
 export class SchoolData extends Context.Service<
@@ -31,6 +55,14 @@ export class SchoolData extends Context.Service<
   {
     of(school: number): Effect.Effect<typeof Data.Type, Refused>;
     setTerm(school: number, term: typeof Term.Type): Effect.Effect<void, Refused>;
+    /** Adds one when there is no `id`. `body` is all of it but the `id`. */
+    save(
+      school: number,
+      kind: typeof Kind.Type,
+      id: number | null,
+      body: unknown,
+    ): Effect.Effect<void, Refused>;
+    remove(school: number, kind: typeof Kind.Type, id: number): Effect.Effect<void, Refused>;
   }
 >()("klassenzeit/SchoolData") {
   static readonly layerHttp = Layer.effect(
@@ -49,6 +81,16 @@ export class SchoolData extends Context.Service<
               422: "Diese Zeiten gehen nicht. Jede Stunde braucht Beginn und Ende und darf erst anfangen, wenn die vorige vorbei ist. Das Halbjahr muss enden, nachdem es beginnt.",
             },
           ),
+        save: (school, kind, id, body) =>
+          send(
+            (id === null
+              ? HttpClientRequest.post(`/schools/${school}/${kind}`)
+              : HttpClientRequest.put(`/schools/${school}/${kind}/${id}`)
+            ).pipe(HttpClientRequest.bodyJsonUnsafe(body)),
+            kinds[kind],
+          ),
+        remove: (school, kind, id) =>
+          send(HttpClientRequest.delete(`/schools/${school}/${kind}/${id}`), kinds[kind]),
       });
     }),
   );

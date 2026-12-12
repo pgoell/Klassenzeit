@@ -449,12 +449,9 @@ main:has(.app) {
 .head .count {
   align-self: flex-end;
   padding-bottom: 0.9rem;
+  flex: 1;
   color: var(--muted);
   font-size: 0.94rem;
-}
-
-.head .button:not(.button ~ .button) {
-  margin-left: auto;
 }
 
 .work {
@@ -499,28 +496,51 @@ main:has(.app) {
   overflow-wrap: anywhere;
 }
 
-.schools {
+.list {
   width: calc(100% + 1.5rem);
   margin: 0 -0.75rem;
   border-spacing: 0;
   text-align: left;
 }
 
-.schools th,
-.schools td {
+.records tr {
+  position: relative;
+}
+
+.records th button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.records th button::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.records td {
+  color: var(--muted);
+}
+
+.list th,
+.list td {
   height: 3.125rem;
   padding: 0.25rem 0.75rem;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
 
-.schools thead th {
+.list thead th {
   height: 2rem;
   color: var(--muted);
   font-size: 0.81rem;
 }
 
-.schools tbody th {
+.list tbody th {
   font-size: 0.94rem;
   font-weight: 600;
 }
@@ -531,11 +551,11 @@ main:has(.app) {
   text-underline-offset: 0.2em;
 }
 
-.schools tbody tr:hover {
+.list tbody tr:hover {
   background: var(--rail);
 }
 
-.schools tbody tr.open {
+.list tbody tr.open {
   background: var(--surface);
 }
 
@@ -784,6 +804,97 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   flex: 0 0 12rem;
 }
 
+.hint {
+  max-width: 42rem;
+  padding-top: 0.5rem;
+  color: var(--muted);
+}
+
+.hint a {
+  color: var(--ink);
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.81rem;
+  font-weight: 500;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  gap: 0.75rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.625rem;
+  padding: 0 0.56rem;
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.81rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.chip button {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: -0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.app select.chip {
+  width: auto;
+  max-width: 11rem;
+  min-height: 1.625rem;
+  border: 0;
+  font-size: 0.81rem;
+}
+
+.presence {
+  display: grid;
+  grid-template-columns: 1.125rem repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.81rem;
+  text-align: center;
+}
+
+.presence b {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.06rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.presence .cell {
+  min-height: 1.75rem;
+}
+
 @media (max-width: 60rem) {
   .work {
     grid-template-columns: minmax(0, 1fr);
@@ -808,7 +919,32 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   }
 }
 
+@media (max-width: 60rem) {
+  .presence .cell,
+  .app select.chip,
+  .edit .chip {
+    min-height: 2.75rem;
+  }
+
+  .chip button {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 @media (max-width: 40rem) {
+  .records td:empty {
+    display: none;
+  }
+
+  .records td:nth-child(2) {
+    order: 1;
+  }
+
+  .records td:nth-child(4) {
+    order: 2;
+  }
+
   .place {
     flex: 1 0 60%;
     order: 1;
@@ -873,19 +1009,19 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     padding-top: 1.5rem;
   }
 
-  .schools thead {
+  .list thead {
     display: none;
   }
 
-  .schools tr {
+  .list tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     padding: 0.5rem 0;
   }
 
-  .schools th,
-  .schools td {
+  .list th,
+  .list td {
     height: auto;
   }
 

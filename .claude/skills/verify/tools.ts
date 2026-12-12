@@ -70,6 +70,26 @@ export function page(view: Bun.WebView) {
       await view.evaluate(`(document.querySelector("[data-press]")?.removeAttribute("data-press"), ${marked}.setAttribute("data-press", ""))`);
       await view.click("[data-press]");
     },
+    /** Opens the page of the school whose address ends like this, through the bar. */
+    open: async (end: string) => {
+      const link = `.bar nav a[href$="${end}"]`;
+      await until(`a link to ${end}`, async () => (await view.evaluate<boolean>(`!!document.querySelector('${link}')`)) || undefined);
+      await view.evaluate(`document.querySelector('${link}').scrollIntoView()`);
+      await view.click(link);
+    },
+    /** Replaces what stands in the input whose label starts like this. */
+    write: async (label: string, text: string) => {
+      const input = `[...document.querySelectorAll(".edit label")].find((one) => one.textContent.startsWith(${JSON.stringify(label)})).querySelector("input")`;
+      await until(`an input "${label}"`, async () => (await view.evaluate<boolean>(`!!${input}`)) || undefined);
+      await view.evaluate(`(${input}.focus(), ${input}.select())`);
+      await view.type(text);
+    },
+    /** Chooses an entry of a menu by its text. */
+    pick: async (label: string, text: string) => {
+      const menu = `document.querySelector('select[aria-label="${label}"]')`;
+      await until(`"${text}" in the menu "${label}"`, async () => (await view.evaluate<boolean>(`[...(${menu}?.options ?? [])].some((one) => one.text === ${JSON.stringify(text)})`)) || undefined);
+      await view.evaluate(`(() => { const menu = ${menu}; menu.value = [...menu.options].find((one) => one.text === ${JSON.stringify(text)}).value; menu.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    },
     submit: () => view.click("button[type=submit]"),
     picture: async (name: string) => void (await Bun.write(join(evidence, name), await view.screenshot())),
     /** The page as it is on a phone too, as `<name>-phone.png`. */

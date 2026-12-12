@@ -1,5 +1,6 @@
 mod feedback;
 mod subjects;
+mod teachers;
 mod times;
 
 use crate::support::{Answer, World};
@@ -84,6 +85,27 @@ pub async fn data(world: &World, school: &str) -> Value {
     let answer = send(world, ADMIN, Method::GET, &path, Value::Null).await;
     assert_eq!(answer.status, StatusCode::OK);
     serde_json::from_str(&answer.body).unwrap()
+}
+
+/// A half-year with two lessons on Monday and Tuesday.
+pub async fn set_times(world: &World, school: &str) {
+    let periods = [1, 2].map(|number| {
+        let (starts, ends) = (format!("0{}:00", number + 7), format!("0{}:45", number + 7));
+        json!({ "number": number, "starts": starts, "ends": ends, "weekdays": [1, 2] })
+    });
+    let body = json!({ "starts": "2026-08-01", "ends": "2027-01-31", "periods": periods });
+    let set = send(world, ADMIN, Method::PUT, &format!("{school}/term"), body).await;
+    assert_eq!(set.status, StatusCode::NO_CONTENT);
+}
+
+/// Adds something to a school as the admin and gives its id.
+pub async fn added(world: &World, school: &str, kind: &str, body: Value) -> i64 {
+    let path = format!("{school}/{kind}");
+    let answer = send(world, ADMIN, Method::POST, &path, body).await;
+    assert_eq!(answer.status, StatusCode::CREATED, "{kind}");
+    let all = data(world, school).await;
+    let ids = all[kind].as_array().unwrap().iter();
+    ids.map(|one| one["id"].as_i64().unwrap()).max().unwrap()
 }
 
 #[sqlx::test]

@@ -49,6 +49,11 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
       "Ich kann Ihr Konto einer Schule zuordnen. Dann speichere ich, für welche Schule Sie planen, und sehe dort Ihre E-Mail-Adresse. Andere Planende sehen weder Ihre Adresse noch Ihre Zuordnung. Die Zuordnung bleibt, bis ich sie entferne oder das Konto oder die Schule gelöscht wird. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO: Ohne die Zuordnung kann ich Ihnen die Schule nicht zeigen.",
     ),
 
+    h.h2("Was Planende über Lehrkräfte eintragen"),
+    h.p(
+      "Für einen Stundenplan tragen Planende Name, Kürzel, Deputat und Fächer der Lehrkräfte ein, und wann sie nicht da sind. Einen Grund für ein Deputat oder eine Abwesenheit fragt Klassenzeit nicht ab. Diese Angaben sehen die Planenden der Schule und ich. Sie bleiben, bis jemand sie oder die Schule löscht. Klassenzeit ist noch in der Erprobung. Bitte nehmen Sie deshalb erfundene Namen und Kürzel.",
+    ),
+
     h.h2("Wenn Sie Feedback geben"),
     h.p(
       "Planende können mir schreiben oder aufsprechen, was an Klassenzeit nicht passt. Ich speichere den Text, die Aufnahme, Ihr Konto, die Schule, den Zeitpunkt und welche Seite offen war. Nur ich kann das lesen und anhören. Das Mikrofon ist nur an, solange Sie eine Aufnahme machen. Ihr Browser fragt vorher um Erlaubnis. Beim Server kommt die Aufnahme erst an, wenn Sie sie abschicken. Bitte nennen Sie darin keine Namen von Kindern oder Lehrkräften.",
@@ -67,7 +72,7 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
 
     h.h2("Sicherungskopien"),
     h.p(
-      "Jede Nacht wird die ganze Datenbank gesichert, also Konten, Schulen und die Zuordnungen zu ihnen, Feedback, Links, Anmeldungen und die Einträge zum Schutz vor Missbrauch. Die Kopien außerhalb des Servers sind verschlüsselt. Einzelne Kopien bleiben bis zu zwölf Monate. So lange können auch gelöschte Daten noch darin stehen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist, die Daten nach einem Ausfall wiederherstellen zu können.",
+      "Jede Nacht wird die ganze Datenbank gesichert, also Konten, Schulen mit allem, was für sie eingetragen ist, Feedback, Links, Anmeldungen und die Einträge zum Schutz vor Missbrauch. Die Kopien außerhalb des Servers sind verschlüsselt. Einzelne Kopien bleiben bis zu zwölf Monate. So lange können auch gelöschte Daten noch darin stehen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist, die Daten nach einem Ausfall wiederherstellen zu können.",
     ),
 
     h.h2("Wer außer mir Daten bekommt"),
