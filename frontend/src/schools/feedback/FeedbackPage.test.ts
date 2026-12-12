@@ -24,7 +24,7 @@ const button = (name: string) => HtmlLocator.role("button", { name });
 describe("FeedbackPage", () => {
   it.effect("shows what was written and plays what was said", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(FeedbackPageNoDeps, {});
+      const s = yield* HtmlScene.make(FeedbackPageNoDeps, { email: "admin@example.com" });
       s.loaded("feedback", [spoken, written])
         .expect(Locator.text("Uns fehlt die nullte Stunde."))
         .toExist()
@@ -42,7 +42,7 @@ describe("FeedbackPage", () => {
 
   it.effect("deletes, and says why when it cannot", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(FeedbackPageNoDeps, {});
+      const s = yield* HtmlScene.make(FeedbackPageNoDeps, { email: "admin@example.com" });
       s.loaded("feedback", [written])
         .click(button("Löschen"))
         .expectExact(RemoveFeedback)

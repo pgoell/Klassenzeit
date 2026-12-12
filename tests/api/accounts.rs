@@ -1,4 +1,4 @@
-use crate::support::{Answer, World, token};
+use crate::support::{Answer, World, at_once, token};
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -321,7 +321,7 @@ async fn guessing_stops_also_when_the_guesses_come_at_once(db: PgPool) {
     sign_up(&world, "ada@example.com").await;
 
     let guesses = (0..30).map(|_| log_in(&world, "ada@example.com", NEW_PASSWORD, "203.0.113.1"));
-    let answers = futures(guesses).await;
+    let answers = at_once(guesses).await;
     let refused = answers
         .iter()
         .filter(|answer| answer.status == StatusCode::TOO_MANY_REQUESTS)
@@ -384,26 +384,6 @@ async fn guesses_from_many_clients_stop_until_the_owner_recovers_the_account(db:
             .status,
         StatusCode::NO_CONTENT
     );
-}
-
-async fn futures<F: Future>(all: impl Iterator<Item = F>) -> Vec<F::Output> {
-    let mut all: Vec<_> = all.map(|one| (Box::pin(one), None)).collect();
-    std::future::poll_fn(|context| {
-        for (one, output) in &mut all {
-            if output.is_none()
-                && let std::task::Poll::Ready(done) = one.as_mut().poll(context)
-            {
-                *output = Some(done);
-            }
-        }
-        if all.iter().all(|(_, output)| output.is_some()) {
-            std::task::Poll::Ready(())
-        } else {
-            std::task::Poll::Pending
-        }
-    })
-    .await;
-    all.into_iter().filter_map(|(_, output)| output).collect()
 }
 
 #[sqlx::test]

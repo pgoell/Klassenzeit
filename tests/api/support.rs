@@ -97,6 +97,26 @@ impl World {
     }
 }
 
+pub async fn at_once<F: Future>(all: impl Iterator<Item = F>) -> Vec<F::Output> {
+    let mut all: Vec<_> = all.map(|one| (Box::pin(one), None)).collect();
+    std::future::poll_fn(|context| {
+        for (one, output) in &mut all {
+            if output.is_none()
+                && let std::task::Poll::Ready(done) = one.as_mut().poll(context)
+            {
+                *output = Some(done);
+            }
+        }
+        if all.iter().all(|(_, output)| output.is_some()) {
+            std::task::Poll::Ready(())
+        } else {
+            std::task::Poll::Pending
+        }
+    })
+    .await;
+    all.into_iter().filter_map(|(_, output)| output).collect()
+}
+
 pub fn token(mail: &str) -> String {
     let (_, token) = mail
         .split_once("https://klassenzeit.test/password#")

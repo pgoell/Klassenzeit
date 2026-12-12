@@ -42,7 +42,7 @@ impl NewFeedback {
             words,
             recording,
         } = self;
-        page.starts_with('/')
+        page.starts_with("/schools/")
             && page.len() <= 200
             && words.chars().count() <= 5000
             && !(words.is_empty() && recording.is_none())
@@ -56,7 +56,8 @@ impl NewFeedback {
     }
 }
 
-/// At most 30 a day from one account, as each can hold a few megabytes.
+/// At most 30 a day from one account, as each can hold a few megabytes. Feedback of one
+/// account waits for each other, so none is let through before the others are counted.
 async fn give(
     account: Account,
     Planning { school }: Planning,
@@ -67,6 +68,12 @@ async fn give(
     if !feedback.is_acceptable() {
         return Err(StatusCode::UNPROCESSABLE_ENTITY);
     }
+    let mut change = db.begin().await.map_err(internal)?;
+    sqlx::query("SELECT FROM accounts WHERE id = $1 FOR UPDATE")
+        .bind(account.id)
+        .execute(&mut *change)
+        .await
+        .map_err(internal)?;
     let given = sqlx::query(
         "INSERT INTO feedback (school, account, page, words, recording)
          SELECT id, $2, $3, $4, $5 FROM schools
@@ -80,10 +87,11 @@ async fn give(
     .bind(feedback.page)
     .bind(feedback.words)
     .bind(feedback.recording)
-    .execute(&db)
+    .execute(&mut *change)
     .await
     .map_err(internal)?
     .rows_affected();
+    change.commit().await.map_err(internal)?;
     if given == 0 {
         return Err(StatusCode::TOO_MANY_REQUESTS);
     }
