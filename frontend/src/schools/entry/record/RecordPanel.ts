@@ -125,6 +125,7 @@ export const RecordPanelNoDeps = Html.component({
               h.button
                 .class("button quiet")
                 .attr("type", "button")
+                .disabled(doing === "saving")
                 .on("click", RecordPanelMessage.ClickedCancel())
                 .children("Abbrechen"),
               h.button

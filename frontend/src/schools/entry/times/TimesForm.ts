@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Schema } from "effect";
-import { DataTag, SchoolData, Teacher, Term } from "../SchoolData.ts";
+import { DataTag, SchoolData, Teacher, Term, takesPlace } from "../SchoolData.ts";
 import { after, suggestion } from "./suggestion.ts";
 
 export const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"] as const;
@@ -132,10 +132,7 @@ export const TimesFormNoDeps = Html.component({
     const { state, error } = model;
     const { stored } = h.props;
     const term = termOf({ model, props: h.props });
-    const forgets = h.props.absences.some(
-      ({ weekday, period }) =>
-        !term.periods.some((one) => one.number === period && one.weekdays.includes(weekday)),
-    );
+    const forgets = h.props.absences.some((absence) => !takesPlace(term.periods, absence));
     const time = (
       label: string,
       value: string,

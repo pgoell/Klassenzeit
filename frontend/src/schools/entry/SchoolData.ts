@@ -20,6 +20,12 @@ export const Term = Schema.Struct({
   periods: Schema.Array(Period),
 });
 
+/** Whether there is a lesson with this number on this weekday. */
+export const takesPlace = (
+  periods: (typeof Term.Type)["periods"],
+  { weekday, period }: { readonly weekday: number; readonly period: number },
+) => periods.some((one) => one.number === period && one.weekdays.includes(weekday));
+
 const Absence = Schema.Struct({ weekday: Schema.Number, period: Schema.Number });
 
 export const Teacher = Schema.Struct({
