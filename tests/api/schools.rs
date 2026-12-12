@@ -121,6 +121,7 @@ async fn only_the_admin_changes_anything(db: PgPool) {
     let world = world(db).await;
     let planners = school(&world, "Lindenschule").await;
     add(&world, &planners, ADA).await;
+    let linden = planners.trim_end_matches("/planners");
     let before = overview(&world, ADMIN).await;
     let ada = format!("{planners}/{}", before["schools"][0]["planners"][0]["id"]);
 
@@ -132,6 +133,12 @@ async fn only_the_admin_changes_anything(db: PgPool) {
         ),
         (Method::POST, planners.as_str(), json!({ "email": BOB })),
         (Method::DELETE, ada.as_str(), Value::Null),
+        (
+            Method::PUT,
+            linden,
+            json!({ "name": "Mine", "state": "HE" }),
+        ),
+        (Method::DELETE, linden, Value::Null),
     ] {
         for (who, refusal) in [
             (ADA, StatusCode::FORBIDDEN),
@@ -152,6 +159,39 @@ async fn only_the_admin_changes_anything(db: PgPool) {
     .await;
     assert_eq!(unknown.status, StatusCode::UNAUTHORIZED);
     assert_eq!(overview(&world, ADMIN).await, before);
+}
+
+#[sqlx::test]
+async fn the_admin_changes_and_deletes_a_school(db: PgPool) {
+    let world = world(db).await;
+    let planners = school(&world, "Lindenschule").await;
+    school(&world, "Bergschule").await;
+    add(&world, &planners, ADA).await;
+    let linden = planners.trim_end_matches("/planners");
+    let subjects = format!("{linden}/subjects");
+    let deutsch = json!({ "name": "Deutsch" });
+    send(&world, ADA, Method::POST, &subjects, deutsch).await;
+
+    let body = json!({ "name": " Talschule ", "state": "BY" });
+    let changed = send(&world, ADMIN, Method::PUT, linden, body.clone()).await;
+    assert_eq!(changed.status, StatusCode::NO_CONTENT);
+    let of_ada = &overview(&world, ADA).await["schools"][0];
+    assert_eq!(of_ada["name"], "Talschule");
+    assert_eq!(of_ada["state"], "BY");
+    let nameless = json!({ "name": " ", "state": "BY" });
+    let refused = send(&world, ADMIN, Method::PUT, linden, nameless).await;
+    assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    for _ in 0..2 {
+        let removed = send(&world, ADMIN, Method::DELETE, linden, Value::Null).await;
+        assert_eq!(removed.status, StatusCode::NO_CONTENT);
+    }
+    assert_eq!(overview(&world, ADA).await["schools"], json!([]));
+    let left = overview(&world, ADMIN).await;
+    assert_eq!(left["schools"].as_array().unwrap().len(), 1);
+    assert_eq!(left["schools"][0]["name"], "Bergschule");
+    let gone = send(&world, ADMIN, Method::PUT, linden, body).await;
+    assert_eq!(gone.status, StatusCode::NOT_FOUND);
 }
 
 #[sqlx::test]

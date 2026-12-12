@@ -12,7 +12,7 @@ use axum::{
     extract::{FromRef, FromRequestParts, Path, State},
     http::{StatusCode, request::Parts},
     response::{IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, get, post, put},
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, types};
@@ -38,6 +38,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
     let admin = accounts::address(&config.admin).ok_or("the admin's address is no address")?;
     Ok(Router::new()
         .route("/schools", get(list).post(create))
+        .route("/schools/{school}", put(change).delete(remove))
         .route("/schools/{school}/planners", post(add_planner))
         .route(
             "/schools/{school}/planners/{account}",
@@ -209,6 +210,40 @@ async fn create(
         .await
         .map_err(internal)?;
     Ok(StatusCode::CREATED)
+}
+
+async fn change(
+    _: Admin,
+    State(Schools { db, .. }): State<Schools>,
+    Path(id): Path<i64>,
+    Json(school): Json<NewSchool>,
+) -> Result<StatusCode, StatusCode> {
+    let changed = sqlx::query("UPDATE schools SET name = $2, state = $3 WHERE id = $1")
+        .bind(id)
+        .bind(name(&school.name)?)
+        .bind(school.state)
+        .execute(&db)
+        .await
+        .map_err(internal)?
+        .rows_affected();
+    if changed == 0 {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Everything below the school goes with it. The accounts of its planners stay.
+async fn remove(
+    _: Admin,
+    State(Schools { db, .. }): State<Schools>,
+    Path(id): Path<i64>,
+) -> Result<StatusCode, StatusCode> {
+    sqlx::query("DELETE FROM schools WHERE id = $1")
+        .bind(id)
+        .execute(&db)
+        .await
+        .map_err(internal)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Deserialize)]

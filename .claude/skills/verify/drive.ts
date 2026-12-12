@@ -258,19 +258,26 @@ async function schools(view: Bun.WebView) {
     await shows("header .button", "Anmelden");
   };
 
+  const edit = async () => {
+    await view.click(".schools tbody tr button");
+    await shows(".edit h2", "Lindenschule");
+  };
+
+  await view.resize(1280, 900);
   await signUp(admin);
-  await shows(".schools h2", "Schule anlegen");
-  await view.click(".schools form button");
-  await shows(".schools [role=alert]", "Bitte geben Sie den Namen der Schule ein.");
-  await view.click(".schools input[type=text]");
+  await shows(".work", "Noch gibt es keine Schulen.");
+  await view.click(".head .button");
+  await view.click(".edit [type=submit]");
+  await shows(".edit [role=alert]", "Bitte geben Sie den Namen der Schule ein.");
+  await view.click(".edit input[type=text]");
   await view.type("Lindenschule");
-  await view.evaluate(`(() => { const select = document.querySelector(".schools select"); select.value = "HE"; select.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-  await view.click(".schools form button");
-  await shows(`${school} h2`, "Lindenschule");
-  await shows(`${school} .state`, "Hessen");
+  await view.evaluate(`(() => { const select = document.querySelector(".edit select"); select.value = "HE"; select.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await view.click(".edit [type=submit]");
+  await shows(".schools tbody", "LindenschuleHessenniemand");
+  await edit();
   await fill("email", planner);
-  await view.click(`${school} form button`);
-  await shows(`${school} [role=alert]`, "Zu dieser Adresse gibt es noch kein Konto.");
+  await view.click(".planners [type=submit]");
+  await shows(".planners [role=alert]", "Zu dieser Adresse gibt es noch kein Konto.");
   await logOut();
 
   await signUp(planner);
@@ -279,19 +286,19 @@ async function schools(view: Bun.WebView) {
   await logOut();
 
   await logIn(admin);
+  await edit();
   await fill("email", planner);
-  await view.click(`${school} form button`);
-  await shows(`${school} li`, planner);
+  await view.click(".planners [type=submit]");
+  await shows(".planners li", planner);
   await pictures("admin");
   await subjects(view, "the admin", ["Sport", "Ökonomie", "Deutsch"]);
   await logOut();
 
   await logIn(planner);
-  await shows(`${school} h2`, "Lindenschule");
-  expect("forms a planner sees", await view.evaluate("document.querySelectorAll('.start form').length"), 0);
+  await shows(".schools tbody", "Lindenschule");
+  expect("buttons and forms a planner sees", await view.evaluate("document.querySelectorAll('.start button, .start form').length"), 0);
   await pictures("planner");
   await subjects(view, "the planner", ["Musik"]);
-
   await view.evaluate("fetch('/api/session', { method: 'DELETE' }).then(() => dispatchEvent(new Event('focus')))");
   await shows("header .button", "Anmelden");
   note("ok    logging out in another tab empties this one when it comes to the front");
@@ -303,9 +310,21 @@ async function schools(view: Bun.WebView) {
   await logOut();
 
   await logIn(admin);
-  await shows(`${school} li`, planner);
-  await view.click(`${school} li button`);
-  await shows(`${school} .planners p`, "Noch plant niemand");
+  await edit();
+  await view.click(".planners li button");
+  await shows(".planners", "Noch plant niemand");
+  await view.evaluate("document.querySelector('.edit input').select()");
+  await view.click(".edit input");
+  await view.evaluate("document.querySelector('.edit input').select()");
+  await view.type("Talschule");
+  await view.press("Enter");
+  await shows(".schools tbody", "TalschuleHessenniemand");
+  await view.click(".schools tbody tr button");
+  await view.click(".edit > .plain");
+  await shows(".confirm", "Talschule mit allen Fächern löschen?");
+  await pictures("delete-school");
+  await view.click(".confirm .button:last-child");
+  await shows(".work", "Noch gibt es keine Schulen.");
   await logOut();
 }
 
@@ -321,7 +340,7 @@ async function subjects(view: Bun.WebView, who: string, names: string[]) {
     note(`ok    ${what} has the focus`);
   };
 
-  await view.click(".schools section:first-child h2 a");
+  await view.click(".schools tbody a");
   await shows("h1", "Fächer");
   await shows(".place", "Lindenschule");
   await until("the tab names the school", async () => (await view.evaluate<boolean>("document.title === 'Lindenschule · Klassenzeit'")) || undefined);

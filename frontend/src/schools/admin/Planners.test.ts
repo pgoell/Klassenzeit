@@ -3,7 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { AddPlanner, PlannersMessage, PlannersNoDeps, RemovePlanner } from "./Planners.ts";
 
-const email = HtmlLocator.label("E-Mail-Adresse für die Stundenplanung");
+const email = HtmlLocator.label("E-Mail-Adresse");
 const add = HtmlLocator.role("button", { name: "Hinzufügen" });
 const school = {
   id: 1,

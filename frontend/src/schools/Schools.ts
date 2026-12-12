@@ -37,6 +37,11 @@ const Schooling = Schema.Struct({
   schools: Schema.Array(School),
 });
 
+const refusals = {
+  404: "Diese Schule gibt es nicht mehr.",
+  422: "Dieser Name geht nicht. Er darf höchstens 200 Zeichen und keine Tabulatoren enthalten.",
+};
+
 /** Schools and who plans for them, as the server's `/api` offers them. */
 export class Schools extends Context.Service<
   Schools,
@@ -44,6 +49,8 @@ export class Schools extends Context.Service<
     /** The schools of this account, or all of them for the admin. Fails when another tab has logged someone else in. */
     of(email: string): Effect.Effect<typeof Schooling.Type, Refused>;
     create(name: string, state: string): Effect.Effect<void, Refused>;
+    change(school: number, name: string, state: string): Effect.Effect<void, Refused>;
+    remove(school: number): Effect.Effect<void, Refused>;
     addPlanner(school: number, email: string): Effect.Effect<void, Refused>;
     removePlanner(school: number, account: number): Effect.Effect<void, Refused>;
   }
@@ -65,10 +72,16 @@ export class Schools extends Context.Service<
             HttpClientRequest.post("/schools").pipe(
               HttpClientRequest.bodyJsonUnsafe({ name, state }),
             ),
-            {
-              422: "Dieser Name geht nicht. Er darf höchstens 200 Zeichen und keine Tabulatoren enthalten.",
-            },
+            refusals,
           ),
+        change: (school, name, state) =>
+          send(
+            HttpClientRequest.put(`/schools/${school}`).pipe(
+              HttpClientRequest.bodyJsonUnsafe({ name, state }),
+            ),
+            refusals,
+          ),
+        remove: (school) => send(HttpClientRequest.delete(`/schools/${school}`), {}),
         addPlanner: (school, email) =>
           send(
             HttpClientRequest.post(`/schools/${school}/planners`).pipe(

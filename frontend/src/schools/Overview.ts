@@ -1,49 +1,155 @@
-import { Component } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { Layer, Schema } from "effect";
+import { Command, Component, UiSchema } from "@effect/ui";
+import { Html, HtmlCommand } from "@effect/ui/html";
+import { Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AppRoute } from "../routes.ts";
-import { NewSchool } from "./admin/NewSchool.ts";
+import { DeleteSchool } from "./admin/DeleteSchool.ts";
 import { Planners } from "./admin/Planners.ts";
+import { SchoolForm } from "./admin/SchoolForm.ts";
 import { GetSchools, Schools, states } from "./Schools.ts";
 
-/** The start page's schools: the own ones, or all of them with their planners for the admin. */
+const AddButton = Html.ref("Overview.add", "button");
+const EditButton = Html.ref("Overview.edit", "button");
+
+const focus = (ref: typeof AddButton) => HtmlCommand.Focus.make({ ref }).pipe(Command.asNoop);
+
+export const OverviewMessage = UiSchema.TaggedEnum({
+  ClickedAdd: {},
+  ClickedEdit: { school: Schema.Number },
+  FinishedAdd: {},
+  FinishedEdit: { school: Schema.Number },
+  DeletedSchool: {},
+});
+
+/**
+ * The start page's schools: the own ones, or all of them for the admin, who changes them in a
+ * panel beside the list.
+ */
 export const OverviewNoDeps = Html.component({
   name: "Overview",
   props: Schema.Struct({ email: Schema.String }),
-  model: Schema.Struct({}),
-  message: Schema.Never,
+  model: Schema.Struct({
+    open: Schema.NullOr(Schema.Union([Schema.Literal("new"), Schema.Number])),
+  }),
+  message: OverviewMessage,
   queries: {
     schools: { query: GetSchools, args: ({ props }) => ({ email: props.email }) },
   },
+  restore: false,
 }).make({
-  init: () => ({}),
-  update: {},
-  view: (h) => {
+  init: () => ({ open: null }),
+  update: {
+    ClickedAdd: () => ({ open: "new" }),
+    ClickedEdit: (_, { school }) => ({ open: school }),
+    FinishedAdd: ($) => $.set({ open: null }).run(focus(AddButton)),
+    FinishedEdit: ($, { school }) => $.set({ open: null }).run(focus(EditButton.at(`${school}`))),
+    DeletedSchool: ($) => $.set({ open: null }).run(focus(AddButton)),
+  },
+  view: (h, { open }) => {
     const result = h.queries.schools;
-    if (AsyncResult.isFailure(result)) {
-      return h.p.attr("role", "alert").children("Die Schulen lassen sich gerade nicht laden.");
-    }
-    if (!AsyncResult.isSuccess(result)) return h.div();
-    const { admin, schools } = result.value;
+    const answer = Option.getOrNull(AsyncResult.value(result));
+    const failed =
+      AsyncResult.isFailure(result) &&
+      h.p.attr("role", "alert").children("Die Schulen lassen sich gerade nicht laden.");
+    if (answer === null) return h.div(failed);
+    const { admin, schools } = answer;
     if (!admin && schools.length === 0) {
       return h.p("Ihr Konto gehört noch zu keiner Schule.");
     }
-    return h.div.class("schools").children(
-      schools.map((school) =>
-        h.section
-          .key(`${school.id}`)
-          .children(
-            h.h2(
-              h.a
-                .attr("href", AppRoute.print(AppRoute.School({ params: { id: school.id } })))
-                .children(school.name),
+    const school = schools.find(({ id }) => id === open);
+    return h.div(
+      h.div
+        .class("head")
+        .children(
+          h.h1("Schulen"),
+          h.span.class("count").children(`${schools.length}`),
+          admin &&
+            h.button
+              .ref(AddButton)
+              .class("button")
+              .on("click", OverviewMessage.ClickedAdd())
+              .children("Schule anlegen"),
+        ),
+      failed,
+      h.div.class("work").children(
+        schools.length === 0
+          ? h.p.class("state").children("Noch gibt es keine Schulen.")
+          : h.table.class("schools").children(
+              h.thead.children(
+                h.tr.children(
+                  h.th.attr("scope", "col").children("Name"),
+                  h.th.attr("scope", "col").children("Bundesland"),
+                  admin && h.th.attr("scope", "col").children("Stundenplanung"),
+                  admin &&
+                    h.th
+                      .attr("scope", "col")
+                      .children(h.span.class("hidden").children("Bearbeiten")),
+                ),
+              ),
+              h.tbody.children(
+                schools.map(({ id, name, state, planners }) =>
+                  h.tr
+                    .key(`${id}`)
+                    .class(id === open ? "open" : "")
+                    .children(
+                      h.th.attr("scope", "row").children(
+                        h.a
+                          .class("school")
+                          .attr("href", AppRoute.print(AppRoute.School({ params: { id } })))
+                          .children(name),
+                      ),
+                      h.td(states[state]),
+                      admin &&
+                        h.td(
+                          planners.length === 0
+                            ? "niemand"
+                            : planners.map(({ email }) => email).join(", "),
+                        ),
+                      admin &&
+                        h.td(
+                          h.button
+                            .ref(EditButton.at(`${id}`))
+                            .class("plain")
+                            .attr("aria-label", `${name} bearbeiten`)
+                            .on("click", OverviewMessage.ClickedEdit({ school: id }))
+                            .children("Bearbeiten"),
+                        ),
+                    ),
+                ),
+              ),
             ),
-            h.p.class("state").children(states[school.state]),
-            admin && Planners(h, { key: `${school.id}`, props: { school } }),
+        open === "new" &&
+          h.section.class("edit").children(
+            h.h2("Neue Schule"),
+            SchoolForm(h, {
+              key: "new",
+              props: { school: null },
+              onEmit: {
+                Saved: () => OverviewMessage.FinishedAdd(),
+                Cancelled: () => OverviewMessage.FinishedAdd(),
+              },
+            }),
+          ),
+        admin &&
+          school !== undefined &&
+          h.section.class("edit").children(
+            h.h2(school.name),
+            SchoolForm(h, {
+              key: `${school.id}`,
+              props: { school },
+              onEmit: {
+                Saved: () => OverviewMessage.FinishedEdit({ school: school.id }),
+                Cancelled: () => OverviewMessage.FinishedEdit({ school: school.id }),
+              },
+            }),
+            Planners(h, { key: `${school.id}`, props: { school } }),
+            DeleteSchool(h, {
+              key: `${school.id}`,
+              props: { school },
+              onEmit: { Deleted: () => OverviewMessage.DeletedSchool() },
+            }),
           ),
       ),
-      admin && h.section.key("new").children(NewSchool(h, {})),
     );
   },
 });
