@@ -3,6 +3,8 @@ import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AppRoute, Part, parts } from "../routes.ts";
+import { ClassesPage } from "./entry/classes/ClassesPage.ts";
+import { CurriculaPage } from "./entry/classes/CurriculaPage.ts";
 import { RoomsPage } from "./entry/rooms/RoomsPage.ts";
 import { SubjectList } from "./entry/subjects/SubjectList.ts";
 import { TeachersPage } from "./entry/teachers/TeachersPage.ts";
@@ -43,6 +45,10 @@ export const SchoolPageNoDeps = Html.component({
       return h.p("Diese Schule gibt es nicht, oder Ihr Konto gehört nicht zu ihr.");
     }
     switch (part) {
+      case "classes":
+        return ClassesPage(h, { props: { school: id } });
+      case "curricula":
+        return CurriculaPage(h, { props: { school: id } });
       case "rooms":
         return RoomsPage(h, { props: { school: id } });
       case "teachers":

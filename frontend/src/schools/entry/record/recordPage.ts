@@ -36,7 +36,7 @@ export interface Words<One> {
     data: SchoolData,
   ) => ReadonlyArray<View.Input<typeof RecordPageMessage.Type>>;
   /** What has to be there first, or anything else to know before adding one. */
-  readonly hint?: (h: H, data: SchoolData, school: number) => Hint;
+  readonly hint?: (h: H, data: SchoolData, school: number) => Hint | undefined;
 }
 
 interface Hint {

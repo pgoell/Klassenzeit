@@ -9,7 +9,7 @@ use axum::{
 use serde::Deserialize;
 use sqlx::PgPool;
 
-use super::{Planning, Schools, internal, name, refusal};
+use super::{Planning, Schools, internal, name, refusal, removal};
 
 pub(super) fn routes() -> Router<Schools> {
     Router::new()
@@ -96,6 +96,6 @@ async fn remove(
         .bind(room)
         .execute(&db)
         .await
-        .map_err(internal)?;
+        .map_err(removal)?;
     Ok(StatusCode::NO_CONTENT)
 }

@@ -28,6 +28,8 @@ const data = {
     { id: 1, name: "Deutsch" },
     { id: 2, name: "Musik" },
   ],
+  classes: [],
+  curricula: [],
   rooms: [],
   teachers: [adler],
   term: { starts: "2026-08-01", ends: "2027-01-31", periods },

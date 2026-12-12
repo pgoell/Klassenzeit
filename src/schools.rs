@@ -3,6 +3,7 @@
 //! One account is the admin's, by its address in the settings. Only the admin creates
 //! schools and says who plans for them. Planners see their own schools.
 
+mod classes;
 mod data;
 mod feedback;
 mod rooms;
@@ -49,6 +50,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
             "/schools/{school}/planners/{account}",
             delete(remove_planner),
         )
+        .merge(classes::routes())
         .merge(data::routes())
         .merge(feedback::routes())
         .merge(rooms::routes())
@@ -145,6 +147,14 @@ fn refusal(error: sqlx::Error) -> StatusCode {
         StatusCode::UNPROCESSABLE_ENTITY
     } else {
         internal(error)
+    }
+}
+
+/// Why a row stays: another one still needs it, such as a class its room.
+fn removal(error: sqlx::Error) -> StatusCode {
+    match error.as_database_error() {
+        Some(refused) if refused.is_foreign_key_violation() => StatusCode::CONFLICT,
+        _ => internal(error),
     }
 }
 
@@ -264,17 +274,25 @@ async fn change(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Everything below the school goes with it. The accounts of its planners stay.
+/// Everything below the school goes with it. The accounts of its planners stay. The half-year
+/// goes first, because its Stundentafeln and classes hold on to subjects and rooms.
 async fn remove(
     _: Admin,
     State(Schools { db, .. }): State<Schools>,
     Path(id): Path<i64>,
 ) -> Result<StatusCode, StatusCode> {
-    sqlx::query("DELETE FROM schools WHERE id = $1")
-        .bind(id)
-        .execute(&db)
-        .await
-        .map_err(internal)?;
+    let mut change = db.begin().await.map_err(internal)?;
+    for delete in [
+        "DELETE FROM terms WHERE school = $1",
+        "DELETE FROM schools WHERE id = $1",
+    ] {
+        sqlx::query(delete)
+            .bind(id)
+            .execute(&mut *change)
+            .await
+            .map_err(internal)?;
+    }
+    change.commit().await.map_err(internal)?;
     Ok(StatusCode::NO_CONTENT)
 }
 

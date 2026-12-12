@@ -8,6 +8,7 @@ Read this before you drive the app, then open the feature's file. `../drive.ts` 
 - [Times](./times.md): the half-year and the times of its lessons
 - [Teachers](./teachers.md): their hours, subjects and absences
 - [Rooms](./rooms.md): how many classes fit in, and for which subjects
+- [Classes](./classes.md): the Stundentafeln and the classes that have them
 - [Feedback](./feedback.md): what planners write or say, and where the admin gets it
 - [Legal pages](./legal.md): the Impressum and the privacy notice
 - [Server](./server.md): the address that serves the page and the API

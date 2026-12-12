@@ -1,0 +1,132 @@
+import { UiSchema, Validation } from "@effect/ui";
+import { Html } from "@effect/ui/html";
+import { Option, Schema } from "effect";
+import { Field } from "../../../accounts/Field.ts";
+import { Picks } from "../record/Picks.ts";
+import { RecordPanel } from "../record/RecordPanel.ts";
+import { Class, Data } from "../SchoolData.ts";
+import { nameOf } from "./curricula.ts";
+
+const ClassValidation = Validation.make({
+  name: {
+    required: "Bitte geben Sie den Namen der Klasse ein, etwa 3a.",
+    isEmpty: (name) => name.trim() === "",
+    rules: [],
+  },
+  curriculum: { required: "Bitte wählen Sie eine Stundentafel.", rules: [] },
+  room: { rules: [] },
+});
+
+export const ClassFormMessage = UiSchema.TaggedEnum({
+  UpdatedName: { value: Schema.String },
+  ChangedCurriculum: { value: Schema.String },
+  ChangedRoom: { value: Schema.String },
+  ChangedTeachers: { teachers: Schema.Array(Schema.Number) },
+  SubmittedPanel: {},
+  ClosedPanel: {},
+});
+
+export const ClassFormEvents = UiSchema.TaggedEnum({ Closed: {} });
+
+export const ClassForm = Html.component({
+  name: "ClassForm",
+  props: Schema.Struct({ school: Schema.Number, data: Data, one: Schema.NullOr(Class) }),
+  model: Schema.Struct({ form: ClassValidation.State, teachers: Class.fields.teachers }),
+  message: ClassFormMessage,
+  events: ClassFormEvents,
+  restore: false,
+}).make({
+  init: ($) => {
+    const { one, data } = $.props;
+    const only = data.curricula.length === 1 ? data.curricula[0]?.id : undefined;
+    return {
+      form: ClassValidation.init({
+        name: one?.name ?? "",
+        curriculum: `${one?.curriculum ?? only ?? ""}`,
+        room: `${one?.room ?? ""}`,
+      }),
+      teachers: one?.teachers ?? [],
+    };
+  },
+  update: {
+    UpdatedName: ($, { value }) =>
+      $.evolve({ form: (form) => ClassValidation.change(form, "name", value) }),
+    ChangedCurriculum: ($, { value }) =>
+      $.evolve({ form: (form) => ClassValidation.change(form, "curriculum", value) }),
+    ChangedRoom: ($, { value }) =>
+      $.evolve({ form: (form) => ClassValidation.change(form, "room", value) }),
+    ChangedTeachers: ($, { teachers }) => $.evolve({ teachers }),
+    SubmittedPanel: ($) => $.evolve({ form: ClassValidation.submit }),
+    ClosedPanel: ($) => $.emit(ClassFormEvents.Closed()),
+  },
+  view: (h, { form, teachers }) => {
+    const { school, data, one } = h.props;
+    const { fields } = ClassValidation.validate(form);
+    const valid = Option.getOrNull(ClassValidation.validate(ClassValidation.submit(form)).value);
+    const option = (id: number, name: string) =>
+      h.option.key(`${id}`).attr("value", `${id}`).children(name);
+    return RecordPanel(h, {
+      props: {
+        school,
+        kind: "classes",
+        id: one?.id ?? null,
+        title: one === null ? "Neue Klasse" : `Klasse ${one.name}`,
+        body: valid && {
+          name: valid.name,
+          curriculum: Number(valid.curriculum),
+          room: valid.room === "" ? null : Number(valid.room),
+          teachers,
+        },
+      },
+      onEmit: {
+        Submitted: () => ClassFormMessage.SubmittedPanel(),
+        Closed: () => ClassFormMessage.ClosedPanel(),
+      },
+      slots: {
+        fields: [
+          Field(h, {
+            label: "Name",
+            type: "text",
+            autocomplete: "off",
+            field: fields.name,
+            value: form.values.name,
+            disabled: false,
+            onInput: (value) => ClassFormMessage.UpdatedName({ value }),
+          }),
+          h.div.class("field").children(
+            h.label.children(
+              "Stundentafel",
+              h.select
+                .attr("aria-label", "Stundentafel")
+                .value(form.values.curriculum)
+                .on("change", ({ value }) => ClassFormMessage.ChangedCurriculum({ value }))
+                .children(
+                  h.option.attr("value", "").children("Bitte wählen"),
+                  data.curricula.map((curriculum) => option(curriculum.id, nameOf(curriculum))),
+                ),
+            ),
+            fields.curriculum._tag === "Invalid" &&
+              h.p.attr("role", "alert").children(fields.curriculum.errors.join(" ")),
+          ),
+          h.label.children(
+            "Klassenraum",
+            h.select
+              .value(form.values.room)
+              .on("change", ({ value }) => ClassFormMessage.ChangedRoom({ value }))
+              .children(
+                h.option.attr("value", "").children("Kein eigener Raum"),
+                data.rooms.map(({ id, name }) => option(id, name)),
+              ),
+          ),
+          Picks(h, {
+            label: "Klassenleitung",
+            add: "Lehrkraft hinzufügen",
+            options: data.teachers,
+            picked: teachers,
+            onChange: (teachers) => ClassFormMessage.ChangedTeachers({ teachers }),
+          }),
+        ],
+      },
+    });
+  },
+});

@@ -24,6 +24,30 @@ SELECT json_build_object(
                                  ORDER BY name COLLATE "de-x-icu", id), '[]')
         FROM subjects WHERE school = $1
     ),
+    'classes', (
+        SELECT coalesce(json_agg(json_build_object(
+            'id', id, 'name', name, 'curriculum', curriculum, 'room', room,
+            'teachers', (
+                SELECT coalesce(json_agg(teacher ORDER BY teachers.name COLLATE "de-x-icu"), '[]')
+                FROM class_teachers JOIN teachers ON teachers.id = teacher
+                WHERE class = classes.id
+            )
+        ) ORDER BY substring(name FROM '\d+')::numeric, name COLLATE "de-x-icu", id), '[]')
+        FROM classes WHERE school = $1
+    ),
+    'curricula', (
+        SELECT coalesce(json_agg(json_build_object(
+            'id', curricula.id, 'track', tracks.name,
+            'first_grade', first_grade, 'last_grade', last_grade,
+            'subjects', (
+                SELECT coalesce(json_agg(json_build_object('subject', subject, 'hours', hours)
+                                         ORDER BY subjects.name COLLATE "de-x-icu"), '[]')
+                FROM curriculum_subjects JOIN subjects ON subjects.id = subject
+                WHERE curriculum = curricula.id
+            )
+        ) ORDER BY tracks.name COLLATE "de-x-icu", first_grade), '[]')
+        FROM curricula JOIN tracks ON tracks.id = track WHERE curricula.school = $1
+    ),
     'rooms', (
         SELECT coalesce(json_agg(json_build_object(
             'id', id, 'name', name, 'units_at_once', units_at_once,
