@@ -3,8 +3,10 @@
 //! One account is the admin's, by its address in the settings. Only the admin creates
 //! schools and says who plans for them. Planners see their own schools.
 
+mod data;
 mod feedback;
 mod subjects;
+mod times;
 
 use std::error::Error;
 
@@ -45,8 +47,10 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
             "/schools/{school}/planners/{account}",
             delete(remove_planner),
         )
+        .merge(data::routes())
         .merge(feedback::routes())
         .merge(subjects::routes())
+        .merge(times::routes())
         .with_state(Schools {
             db: config.database.clone(),
             admin,
@@ -116,6 +120,28 @@ fn name(typed: &str) -> Result<&str, StatusCode> {
 fn internal(error: sqlx::Error) -> StatusCode {
     eprintln!("schools: {error}");
     StatusCode::INTERNAL_SERVER_ERROR
+}
+
+/// What the tables refuse: a name that is taken, a row that another one names but that is
+/// gone, or a value that cannot be, such as a 25th hour. The classes 21 and 22 of the errors
+/// are about such values: <https://www.postgresql.org/docs/17/errcodes-appendix.html>.
+fn refusal(error: sqlx::Error) -> StatusCode {
+    let Some(refused) = error.as_database_error() else {
+        return internal(error);
+    };
+    if refused.is_unique_violation() {
+        StatusCode::CONFLICT
+    } else if refused.is_foreign_key_violation() {
+        StatusCode::NOT_FOUND
+    } else if refused.is_check_violation()
+        || refused
+            .code()
+            .is_some_and(|code| code.starts_with("21") || code.starts_with("22"))
+    {
+        StatusCode::UNPROCESSABLE_ENTITY
+    } else {
+        internal(error)
+    }
 }
 
 /// The German states, by the codes of ISO 3166-2.

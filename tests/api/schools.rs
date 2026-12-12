@@ -1,3 +1,7 @@
+mod feedback;
+mod subjects;
+mod times;
+
 use crate::support::{Answer, World};
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -58,6 +62,28 @@ pub async fn add(world: &World, planners: &str, email: &str) -> StatusCode {
     send(world, ADMIN, Method::POST, planners, body)
         .await
         .status
+}
+
+/// Two schools, the first planned by Ada and the second by Bob, as their paths.
+pub async fn schools(world: &World) -> [String; 2] {
+    let mut paths = [(); 2].map(|()| String::new());
+    for (path, (name, planner)) in paths
+        .iter_mut()
+        .zip([("Lindenschule", ADA), ("Bergschule", BOB)])
+    {
+        let planners = school(world, name).await;
+        assert_eq!(add(world, &planners, planner).await, StatusCode::NO_CONTENT);
+        *path = planners.replace("/planners", "");
+    }
+    paths
+}
+
+/// All that is entered at the school, as the admin sees it.
+pub async fn data(world: &World, school: &str) -> Value {
+    let path = format!("{school}/data");
+    let answer = send(world, ADMIN, Method::GET, &path, Value::Null).await;
+    assert_eq!(answer.status, StatusCode::OK);
+    serde_json::from_str(&answer.body).unwrap()
 }
 
 #[sqlx::test]

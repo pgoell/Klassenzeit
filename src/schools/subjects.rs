@@ -9,7 +9,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use super::{Planning, Schools, internal, name};
+use super::{Planning, Schools, internal, name, refusal};
 
 pub(super) fn routes() -> Router<Schools> {
     Router::new()
@@ -34,15 +34,6 @@ struct NewSubject {
 #[derive(Deserialize)]
 struct InPath {
     subject: i64,
-}
-
-/// A school has each name once, and may be gone since the account was checked.
-fn refusal(error: sqlx::Error) -> StatusCode {
-    match error.as_database_error() {
-        Some(refused) if refused.is_unique_violation() => StatusCode::CONFLICT,
-        Some(refused) if refused.is_foreign_key_violation() => StatusCode::NOT_FOUND,
-        _ => internal(error),
-    }
 }
 
 /// In the order of a German dictionary, whatever the order of the database is.

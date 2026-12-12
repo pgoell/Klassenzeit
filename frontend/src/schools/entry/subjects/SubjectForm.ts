@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema, Validation } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
-import { Field } from "../../accounts/Field.ts";
+import { Field } from "../../../accounts/Field.ts";
 import { Subject, Subjects, SubjectsTag } from "./Subjects.ts";
 
 const SubjectValidation = Validation.make({

@@ -2,15 +2,19 @@ import { Component, Head } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { AppRoute } from "../routes.ts";
+import { AppRoute, Part, parts } from "../routes.ts";
+import { SubjectList } from "./entry/subjects/SubjectList.ts";
+import { TimesPage } from "./entry/times/TimesPage.ts";
 import { FeedbackButton } from "./feedback/FeedbackButton.ts";
 import { GetSchools, Schools } from "./Schools.ts";
-import { SubjectList } from "./subjects/SubjectList.ts";
+
+/** A school and one of its pages. Without a part it is the page of the subjects. */
+export const Place = Schema.Struct({ id: Schema.Number, part: Schema.optionalKey(Part) });
 
 /** One school, for the people who plan for it and the admin. */
 export const SchoolPageNoDeps = Html.component({
   name: "SchoolPage",
-  props: Schema.Struct({ email: Schema.String, id: Schema.Number }),
+  props: Schema.Struct({ email: Schema.String, ...Place.fields }),
   model: Schema.Struct({}),
   message: Schema.Never,
   queries: {
@@ -26,7 +30,7 @@ export const SchoolPageNoDeps = Html.component({
     return school === undefined ? [] : [Head.title(`${school.name} · Klassenzeit`)];
   },
   view: (h) => {
-    const { id } = h.props;
+    const { id, part } = h.props;
     const result = h.queries.schools;
     if (AsyncResult.isFailure(result)) {
       return h.p.attr("role", "alert").children("Die Schule lässt sich gerade nicht laden.");
@@ -36,7 +40,9 @@ export const SchoolPageNoDeps = Html.component({
     if (school === undefined) {
       return h.p("Diese Schule gibt es nicht, oder Ihr Konto gehört nicht zu ihr.");
     }
-    return SubjectList(h, { props: { school: id } });
+    return part === "times"
+      ? TimesPage(h, { props: { school: id } })
+      : SubjectList(h, { props: { school: id } });
   },
 });
 
@@ -47,7 +53,7 @@ export const SchoolPage = SchoolPageNoDeps.pipe(
 /** What the bar at the top holds for a school: the way to its lists, its name and feedback. */
 export const SchoolBarNoDeps = Html.component({
   name: "SchoolBar",
-  props: Schema.Struct({ email: Schema.String, id: Schema.Number }),
+  props: Schema.Struct({ email: Schema.String, ...Place.fields }),
   model: Schema.Struct({}),
   message: Schema.Never,
   queries: {
@@ -57,21 +63,24 @@ export const SchoolBarNoDeps = Html.component({
   init: () => ({}),
   update: {},
   view: (h) => {
-    const { id } = h.props;
+    const { id, part } = h.props;
     const result = h.queries.schools;
     const school = AsyncResult.isSuccess(result)
       ? result.value.schools.find((one) => one.id === id)
       : undefined;
     if (school === undefined) return h.div.class("where");
+    const tab = (name: string, route: typeof AppRoute.Type, open: boolean) =>
+      h.a
+        .key(name)
+        .class("tab")
+        .attrs({ href: AppRoute.print(route), "aria-current": open ? "page" : undefined })
+        .children(name);
     return h.div.class("where").children(
       h.nav.attr("aria-label", "Schule").children(
-        h.a
-          .class("tab")
-          .attrs({
-            href: AppRoute.print(AppRoute.School({ params: { id } })),
-            "aria-current": "page",
-          })
-          .children("Fächer"),
+        tab("Fächer", AppRoute.School({ params: { id } }), part === undefined),
+        Part.literals.map((one) =>
+          tab(parts[one], AppRoute.SchoolPart({ params: { id, part: one } }), part === one),
+        ),
       ),
       h.span.class("place").children(school.name),
       FeedbackButton(h, { props: { school: id } }),
