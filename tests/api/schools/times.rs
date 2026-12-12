@@ -43,6 +43,32 @@ async fn planners_set_the_half_year_and_the_times_of_its_lessons(db: PgPool) {
 }
 
 #[sqlx::test]
+async fn what_hangs_on_a_lesson_stays_while_the_lesson_does(db: PgPool) {
+    let world = world(db).await;
+    let [linden, _] = schools(&world).await;
+    set(
+        &world,
+        ADA,
+        &linden,
+        &[period(1, "08:00", "08:45", &[1, 2])],
+    )
+    .await;
+    for statement in [
+        "CREATE TABLE hangs (term bigint, weekday smallint, number smallint,
+             FOREIGN KEY (term, weekday, number) REFERENCES periods ON DELETE CASCADE)",
+        "INSERT INTO hangs SELECT term, weekday, number FROM periods",
+    ] {
+        sqlx::query(statement).execute(&world.db).await.unwrap();
+    }
+    set(&world, ADA, &linden, &[period(1, "07:30", "08:15", &[1])]).await;
+    let left: Vec<i16> = sqlx::query_scalar("SELECT weekday FROM hangs")
+        .fetch_all(&world.db)
+        .await
+        .unwrap();
+    assert_eq!(left, [1]);
+}
+
+#[sqlx::test]
 async fn times_that_cannot_be_are_refused_and_change_nothing(db: PgPool) {
     let world = world(db).await;
     let [linden, _] = schools(&world).await;
