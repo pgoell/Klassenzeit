@@ -85,7 +85,7 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
 
     h.h2("Wenn Sie mir schreiben"),
     h.p(
-      "Ich nutze Ihre Angaben, um Ihnen zu antworten (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare nimmt die E-Mail entgegen und leitet sie an mein Postfach weiter. Ich lösche sie, wenn Ihr Anliegen erledigt ist und keine gesetzliche Pflicht entgegensteht.",
+      "Ich nutze Ihre Angaben, um Ihnen zu antworten (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare nimmt die E-Mail entgegen und leitet sie an mein Postfach bei Gmail weiter, einem Dienst der Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland. Google kann die E-Mail auch in den USA verarbeiten. Die Google LLC ist nach dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO). Ich lösche sie, wenn Ihr Anliegen erledigt ist und keine gesetzliche Pflicht entgegensteht.",
     ),
 
     h.h2("Ihre Rechte"),
