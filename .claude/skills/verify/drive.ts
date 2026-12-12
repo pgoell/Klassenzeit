@@ -123,7 +123,7 @@ async function accounts(view: Bun.WebView) {
   await picture("sign-up.png");
   await submit();
   await shows("[role=status]", `Wir haben einen Link an ${email} geschickt`);
-  const link = await mailedLink(email, "Finish signing up");
+  const link = await mailedLink(email, "Registrierung bei Klassenzeit");
   await view.navigate(link);
   await fill("password", "too short");
   await submit();
@@ -141,7 +141,7 @@ async function accounts(view: Bun.WebView) {
   await fill("email", email);
   await submit();
   await shows("[role=status]", `Wenn es zu ${email} ein Konto gibt`);
-  await view.navigate(await mailedLink(email, "Choose a new password"));
+  await view.navigate(await mailedLink(email, "Neues Passwort für"));
   await fill("password", "staple battery horse");
   await submit();
   await shows(`.avatar[title="${email}"] + button`, "Abmelden");
@@ -241,7 +241,7 @@ async function schools(view: Bun.WebView) {
     await view.navigate(new URL("/signup", url).href);
     await fill("email", email);
     await submit();
-    await view.navigate(await mailedLink(email, "Finish signing up"));
+    await view.navigate(await mailedLink(email, "Registrierung bei Klassenzeit"));
     await fill("password", "correct horse battery");
     await submit();
     await shows(`.avatar[title="${email}"] + button`, "Abmelden");
