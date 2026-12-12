@@ -15,7 +15,7 @@ const initial = {
 describe("TimesForm", () => {
   it.effect("changes times and days, adds a lesson and saves all of it", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, initial });
+      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: initial });
       s.type(HtmlLocator.label("Ende der 1. Stunde"), "08:50")
         .click(button("Freitag, 1. Stunde findet statt"))
         .click(button("Stunde hinzufügen"))
@@ -44,7 +44,7 @@ describe("TimesForm", () => {
 
   it.effect("suggests times to a school that has none", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, initial: null });
+      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: null });
       s.expect(HtmlLocator.label("Beginn der 6. Stunde")).toHaveValue("12:25");
     }),
   );

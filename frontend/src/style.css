@@ -706,6 +706,11 @@ audio {
   padding-top: 0.75rem;
 }
 
+.pair label,
+.pair input {
+  min-width: 0;
+}
+
 .pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 12rem));

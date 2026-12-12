@@ -22,6 +22,7 @@ export const TimesFormMessage = UiSchema.TaggedEnum({
 export class SaveTerm extends Command.Service<SaveTerm>()("schools/SaveTerm", {
   args: { school: Schema.Number, term: Term },
   success: TimesFormMessage,
+  mode: "queue",
   invalidates: () => [DataTag],
 }) {
   static readonly layer = this.toLayer(
@@ -38,88 +39,95 @@ export class SaveTerm extends Command.Service<SaveTerm>()("schools/SaveTerm", {
   );
 }
 
-/** The dates of the half-year and the times of its lessons, all saved together. */
+type Lessons = typeof Term.Type;
+
+const termOf = ({
+  model,
+  props,
+}: {
+  readonly model: { readonly draft: Lessons | null; readonly suggested: Lessons };
+  readonly props: { readonly stored: Lessons | null };
+}) => model.draft ?? props.stored ?? model.suggested;
+
+const changed = (
+  term: Lessons,
+  index: number,
+  change: (period: Lessons["periods"][number]) => Lessons["periods"][number],
+): Lessons => ({
+  ...term,
+  periods: term.periods.map((period, at) => (at === index ? change(period) : period)),
+});
+
+/**
+ * The dates of the half-year and the times of its lessons, all saved together. Until someone
+ * changes something it shows what the server has, also when that comes in later.
+ */
 export const TimesFormNoDeps = Html.component({
   name: "TimesForm",
-  props: Schema.Struct({ school: Schema.Number, initial: Schema.NullOr(Term) }),
+  props: Schema.Struct({ school: Schema.Number, stored: Schema.NullOr(Term) }),
   model: Schema.Struct({
-    term: Term,
-    state: Schema.Literals(["suggested", "edited", "saving", "saved"]),
+    draft: Schema.NullOr(Term),
+    suggested: Term,
+    state: Schema.Literals(["untouched", "edited", "saving", "saved"]),
     error: Schema.String,
   }),
   message: TimesFormMessage,
   restore: false,
 }).make({
-  init: ($) => ({
-    term: $.props.initial ?? suggestion(new Date()),
-    state: $.props.initial === null ? "suggested" : "saved",
-    error: "",
-  }),
+  init: () => ({ draft: null, suggested: suggestion(new Date()), state: "untouched", error: "" }),
   update: {
     UpdatedTerm: ($, { end, value }) =>
-      $.evolve({ state: "edited", term: (term) => ({ ...term, [end]: value }) }),
+      $.evolve({ state: "edited", draft: { ...termOf($), [end]: value } }),
     UpdatedPeriod: ($, { index, end, value }) =>
       $.evolve({
         state: "edited",
-        term: (term) => ({
-          ...term,
-          periods: term.periods.map((period, at) =>
-            at === index ? { ...period, [end]: value } : period,
-          ),
-        }),
+        draft: changed(termOf($), index, (period) => ({ ...period, [end]: value })),
       }),
     ToggledWeekday: ($, { index, weekday }) =>
       $.evolve({
         state: "edited",
-        term: (term) => ({
-          ...term,
-          periods: term.periods.map((period, at) =>
-            at === index
-              ? {
-                  ...period,
-                  weekdays: period.weekdays.includes(weekday)
-                    ? period.weekdays.filter((day) => day !== weekday)
-                    : [...period.weekdays, weekday].sort(),
-                }
-              : period,
-          ),
+        draft: changed(termOf($), index, (period) => ({
+          ...period,
+          weekdays: period.weekdays.includes(weekday)
+            ? period.weekdays.filter((day) => day !== weekday)
+            : [...period.weekdays, weekday].sort(),
+        })),
+      }),
+    ClickedAdd: ($) => {
+      const term = termOf($);
+      const last = term.periods.at(-1);
+      const next = {
+        number: (last?.number ?? 0) + 1,
+        weekdays: [1, 2, 3, 4, 5],
+        ...after(last?.ends ?? "08:00"),
+      };
+      return $.evolve({ state: "edited", draft: { ...term, periods: [...term.periods, next] } });
+    },
+    ClickedRemove: ($) => {
+      const term = termOf($);
+      return $.evolve({
+        state: "edited",
+        draft: { ...term, periods: term.periods.slice(0, -1) },
+      });
+    },
+    SubmittedForm: ($) => {
+      if ($.model.state === "saving") return $.model;
+      const term = termOf($);
+      return $.evolve({ state: "saving", draft: term, error: "" }).run(
+        SaveTerm.make({
+          school: $.props.school,
+          term: { ...term, periods: term.periods.filter(({ weekdays }) => weekdays.length > 0) },
         }),
-      }),
-    ClickedAdd: ($) =>
-      $.evolve({
-        state: "edited",
-        term: (term) => {
-          const last = term.periods.at(-1);
-          const next = {
-            number: (last?.number ?? 0) + 1,
-            weekdays: [1, 2, 3, 4, 5],
-            ...after(last?.ends ?? "08:00"),
-          };
-          return { ...term, periods: [...term.periods, next] };
-        },
-      }),
-    ClickedRemove: ($) =>
-      $.evolve({
-        state: "edited",
-        term: (term) => ({ ...term, periods: term.periods.slice(0, -1) }),
-      }),
-    SubmittedForm: ($) =>
-      $.model.state === "saving"
-        ? $.model
-        : $.evolve({ state: "saving", error: "" }).run(
-            SaveTerm.make({
-              school: $.props.school,
-              term: {
-                ...$.model.term,
-                periods: $.model.term.periods.filter(({ weekdays }) => weekdays.length > 0),
-              },
-            }),
-          ),
+      );
+    },
     SucceededSaveTerm: ($) =>
       $.evolve({ state: (state) => (state === "saving" ? "saved" : state) }),
     FailedSaveTerm: ($, { reason }) => $.evolve({ state: "edited", error: reason }),
   },
-  view: (h, { term, state, error }) => {
+  view: (h, model) => {
+    const { state, error } = model;
+    const { stored } = h.props;
+    const term = termOf({ model, props: h.props });
     const time = (
       label: string,
       value: string,
@@ -134,7 +142,8 @@ export const TimesFormNoDeps = Html.component({
       .attr("novalidate", "")
       .on("submit", TimesFormMessage.SubmittedForm())
       .children(
-        state === "suggested" &&
+        state === "untouched" &&
+          stored === null &&
           h.p
             .class("state")
             .children(
@@ -218,7 +227,9 @@ export const TimesFormNoDeps = Html.component({
           h.p
             .class("state")
             .attr("role", "status")
-            .children(state === "saved" ? "Gespeichert" : ""),
+            .children(
+              state === "saved" || (state === "untouched" && stored !== null) ? "Gespeichert" : "",
+            ),
         ),
       );
   },

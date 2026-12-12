@@ -56,11 +56,12 @@ export class SchoolData extends Context.Service<
 
 export const DataTag = Query.Tag("school-data");
 
+/** Asked again by every page that opens, as a colleague may have saved something since. */
 export class GetData extends Query.Service<GetData>()("schools/GetData", {
   args: { school: Schema.Number },
   success: Data,
   error: Refused,
-  staleTime: "30 seconds",
+  staleTime: 0,
   tags: [DataTag, SubjectsTag],
 }) {
   static readonly layer = this.toLayer(
