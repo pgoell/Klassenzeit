@@ -51,5 +51,7 @@ export async function subjects(view: Bun.WebView, who: string, names: string[]) 
   await view.click(".rows li:last-child button");
   await shows(".edit h2", "Zeichnen");
   await view.click(".edit .plain");
+  await shows(".confirm", "Zeichnen löschen?");
+  await view.click(".confirm .button:last-child");
   await becomes("deletes it", (now) => !now.includes("Zeichnen"));
 }
