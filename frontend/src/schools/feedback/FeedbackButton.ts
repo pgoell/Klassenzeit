@@ -83,7 +83,16 @@ export class SendFeedback extends Command.Service<SendFeedback>()("feedback/Send
   );
 }
 
-const Doing = Schema.Literals(["editing", "starting", "recording", "stopping", "sending", "sent"]);
+const Doing = Schema.Literals([
+  "editing",
+  "starting",
+  "recording",
+  "stopping",
+  /** Stopping a recording that began after the dialog was closed, so nobody spoke. */
+  "dropping",
+  "sending",
+  "sent",
+]);
 
 const empty = {
   words: "",
@@ -109,8 +118,8 @@ const clock = (seconds: number) =>
 
 /**
  * A button that opens a dialog, where planners write or say what does not fit. What they
- * have not sent yet is there again when they open it the next time, until they leave the
- * school's pages.
+ * have not sent yet is there again when they open it the next time. After they left the page
+ * and came back, only the words are.
  */
 export const FeedbackButtonNoDeps = Html.component({
   name: "FeedbackButton",
@@ -124,7 +133,7 @@ export const FeedbackButtonNoDeps = Html.component({
     error: Schema.String,
   }),
   message: FeedbackButtonMessage,
-  restore: false,
+  restore: ({ words }) => ({ open: false, doing: "editing" as const, ...empty, words }),
 }).make({
   init: () => ({ open: false, doing: "editing", ...empty }),
   update: {
@@ -144,7 +153,7 @@ export const FeedbackButtonNoDeps = Html.component({
     SucceededStartRecording: ($) =>
       $.model.open
         ? $.evolve({ doing: "recording", seconds: 0 })
-        : $.evolve({ doing: "stopping" }).run(StopRecording.make({})),
+        : $.evolve({ doing: "dropping" }).run(StopRecording.make({})),
     FailedStartRecording: ($, { reason }) => $.evolve({ doing: "editing", error: reason }),
     Ticked: ($, { seconds }) =>
       seconds < LONGEST
@@ -154,7 +163,11 @@ export const FeedbackButtonNoDeps = Html.component({
       $.model.doing === "recording"
         ? $.evolve({ doing: "stopping" }).run(StopRecording.make({}))
         : $.model,
-    SucceededStopRecording: ($, { recording }) => $.evolve({ doing: "editing", recording }),
+    SucceededStopRecording: ($, { recording }) =>
+      $.evolve({
+        doing: "editing",
+        recording: $.model.doing === "dropping" ? null : recording,
+      }),
     FailedStopRecording: ($, { reason }) => $.evolve({ doing: "editing", error: reason }),
     ClickedDiscard: ($) => $.evolve({ recording: null, seconds: 0 }),
     SubmittedForm: ($) => {

@@ -97,7 +97,10 @@ describe("FeedbackButton", () => {
         .keepPending(StartRecording)
         .childEmit(Dialog, "feedback", DialogEvents.RequestedClose({ reason: "escape-key" }))
         .resolve(StartRecording, FeedbackButtonMessage.SucceededStartRecording())
-        .resolve(StopRecording, FeedbackButtonMessage.SucceededStopRecording({ recording }));
+        .resolve(StopRecording, FeedbackButtonMessage.SucceededStopRecording({ recording }))
+        .click(button("Feedback"))
+        .expect(button("Aufnahme löschen"))
+        .toBeAbsent();
     }),
   );
 
