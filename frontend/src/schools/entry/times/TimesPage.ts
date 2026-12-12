@@ -22,7 +22,7 @@ export const TimesPageNoDeps = Html.component({
       h.div.class("head").children(h.h1("Zeiten")),
       AsyncResult.isFailure(h.queries.data) &&
         h.p.attr("role", "alert").children("Die Zeiten lassen sich gerade nicht laden."),
-      data !== null && TimesForm(h, { props: { school, initial: data.term } }),
+      data !== null && TimesForm(h, { props: { school, stored: data.term } }),
     );
   },
 });

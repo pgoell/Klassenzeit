@@ -24,6 +24,18 @@ export async function times(view: Bun.WebView) {
   await until("the times are there again", async () => (await last()) === "13:10,13:55" || undefined);
   expect("the last lesson on Friday", await view.evaluate("document.querySelector('.row:last-child .cell:last-child').ariaPressed"), "false");
   note("ok    the saved times are there after a reload");
+
+  await tab("/1");
+  await shows("h1", "Fächer");
+  await view.evaluate(`(async () => {
+    const school = "/api" + location.pathname;
+    const { term } = await (await fetch(school + "/data")).json();
+    term.periods[0].starts = "07:30";
+    await fetch(school + "/term", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(term) });
+  })()`);
+  await tab("/times");
+  await until("the times of someone else", async () => (await view.evaluate<boolean>("document.querySelector('.times input[type=time]').value === '07:30'")) || undefined);
+  note("ok    the page shows what someone else has saved since");
   await tab("/1");
   await shows("h1", "Fächer");
 }
