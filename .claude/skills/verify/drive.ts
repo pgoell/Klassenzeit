@@ -101,6 +101,11 @@ async function accounts(view: Bun.WebView) {
   await view.press("Escape");
   await until("Escape closes the dialog", async () => (await view.evaluate<boolean>("!document.querySelector('.popup') && location.pathname === '/'")) || undefined);
   note("ok    Escape closes the dialog and leaves the start page");
+  await view.click("header .button");
+  await shows(".popup h2", "Anmelden");
+  await view.press("Escape");
+  await until("focus is back on the link that opened the dialog", async () => (await view.evaluate<boolean>("document.activeElement?.matches('header .button')")) || undefined);
+  note("ok    closing the dialog gives focus back to the link that opened it");
 
   await open("/signup");
   await fill("email", email);

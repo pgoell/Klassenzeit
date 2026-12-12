@@ -18,7 +18,7 @@ People sign up with an email address and a password, and recover the password by
 
 Preconditions: none. Each run uses a new address and reads its mails from the mailbox's API.
 
-- **Dialogs.** Click "Registrieren", then "Zur Anmeldung" in the dialog. Escape closes it and the address is `/` again.
+- **Dialogs.** Click "Registrieren", then "Zur Anmeldung" in the dialog. Escape closes it and the address is `/` again. Focus goes back to the link that opened it.
 - **Sign up.** Enter an address at `/signup`, open the mailed link, try a short password (refused), then a long one. The bar at the top shows the address, also after a reload.
 - **Log out.** Click "Abmelden". The landing page is back.
 - **Recover.** Enter the address at `/forgot`, open the new link, choose another password.

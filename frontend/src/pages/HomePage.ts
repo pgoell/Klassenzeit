@@ -65,10 +65,35 @@ export const HomePageNoDeps = Html.component({
     Head.title(props.dialog === null ? "Klassenzeit" : `${titles[props.dialog]} · Klassenzeit`),
   ],
   view: (h, model) => {
-    const kind = h.props.dialog;
-    if (kind !== null) {
-      return h.div(
-        Landing(h),
+    const { dialog: kind } = h.props;
+    const { session } = h.queries;
+    const user = AsyncResult.isSuccess(session) ? Option.getOrNull(session.value) : null;
+    return h.div(
+      AsyncResult.isFailure(session) &&
+        h.p.class("notice").attr("role", "alert").children("Der Server antwortet nicht."),
+      kind === null && AsyncResult.isInitial(session)
+        ? h.header.class("bar").children(Brand(h))
+        : kind === null && user !== null
+          ? h.div(
+              h.header
+                .class("bar")
+                .children(
+                  Brand(h),
+                  h.span.class("who").children(user.email),
+                  h.button
+                    .class("button quiet")
+                    .on("click", HomePageMessage.ClickedLogOut())
+                    .children("Abmelden"),
+                ),
+              h.section
+                .class("start")
+                .children(
+                  model.error !== "" && h.p.attr("role", "alert").children(model.error),
+                  Counter(h, {}),
+                ),
+            )
+          : Landing(h),
+      kind !== null &&
         Dialog(h, {
           key: kind,
           props: { open: true },
@@ -101,39 +126,7 @@ export const HomePageNoDeps = Html.component({
                 ),
             ),
         }),
-      );
-    }
-    return AsyncResult.match(h.queries.session, {
-      onInitial: () => h.header.class("bar").children(Brand(h)),
-      onFailure: () =>
-        h.div(
-          h.p.class("notice").attr("role", "alert").children("Der Server antwortet nicht."),
-          Landing(h),
-        ),
-      onSuccess: ({ value }) =>
-        Option.match(value, {
-          onNone: () => Landing(h),
-          onSome: ({ email }) =>
-            h.div(
-              h.header
-                .class("bar")
-                .children(
-                  Brand(h),
-                  h.span.class("who").children(email),
-                  h.button
-                    .class("button quiet")
-                    .on("click", HomePageMessage.ClickedLogOut())
-                    .children("Abmelden"),
-                ),
-              h.section
-                .class("start")
-                .children(
-                  model.error !== "" && h.p.attr("role", "alert").children(model.error),
-                  Counter(h, {}),
-                ),
-            ),
-        }),
-    });
+    );
   },
 });
 
