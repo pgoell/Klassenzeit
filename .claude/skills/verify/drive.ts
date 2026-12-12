@@ -322,29 +322,32 @@ async function subjects(view: Bun.WebView, who: string, names: string[]) {
   };
 
   await view.click(".schools section:first-child h2 a");
-  await shows("h1", "Lindenschule");
-  await shows(".subjects h2", "Fächer");
+  await shows("h1", "Fächer");
+  await shows(".place", "Lindenschule");
   await until("the tab names the school", async () => (await view.evaluate<boolean>("document.title === 'Lindenschule · Klassenzeit'")) || undefined);
-  await view.click(".subjects > form input");
+  await view.click(".head .button");
+  await focused("the name of the new subject", ".edit input");
   for (const name of names) {
     await view.type(name);
     await view.press("Enter");
-    await becomes(`adds ${name}`, (now) => now.split(",").includes(name));
   }
+  for (const name of names) await becomes(`adds ${name} without waiting`, (now) => now.split(",").includes(name));
   await view.type(names[0]!);
   await view.press("Enter");
-  await shows(".subjects > form [role=alert]", "Dieses Fach gibt es schon.");
+  await shows(".edit [role=alert]", "Dieses Fach gibt es schon.");
   await pictures(`subjects-${who.split(" ")[1]}`);
 
   await view.click(".rows li:last-child button");
-  await focused("the input of the rename", ".rows input");
-  await view.evaluate("document.querySelector('.rows input').select()");
+  await focused("the name of the open subject", ".edit input");
+  await view.evaluate("document.querySelector('.edit input').select()");
   await view.type("Zeichnen");
   await pictures(`rename-${who.split(" ")[1]}`);
   await view.press("Enter");
   await becomes("renames the last one", (now) => now.endsWith("Zeichnen"));
-  await focused("the button that started the rename", ".rows li:last-child button");
-  await view.click(".rows li:last-child button:last-child");
+  await focused("the row of the renamed subject", ".rows li:last-child button");
+  await view.click(".rows li:last-child button");
+  await shows(".edit h2", "Zeichnen");
+  await view.click(".edit .plain");
   await becomes("deletes it", (now) => !now.includes("Zeichnen"));
 }
 

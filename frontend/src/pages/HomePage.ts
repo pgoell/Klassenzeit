@@ -8,7 +8,7 @@ import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
 import { AppRoute } from "../routes.ts";
 import { Overview } from "../schools/Overview.ts";
-import { SchoolPage } from "../schools/SchoolPage.ts";
+import { SchoolBar, SchoolPage } from "../schools/SchoolPage.ts";
 import { Avatar } from "./Avatar.ts";
 import { Brand } from "./Brand.ts";
 import { Landing } from "./Landing.ts";
@@ -103,17 +103,20 @@ export const HomePageNoDeps = Html.component({
       loading
         ? h.header.class("bar").children(Brand(h))
         : user !== null
-          ? h.div(
-              h.header
-                .class("bar")
-                .children(
-                  Brand(h),
-                  Avatar(h, user.email),
-                  h.button
-                    .class("button quiet")
-                    .on("click", HomePageMessage.ClickedLogOut())
-                    .children("Abmelden"),
-                ),
+          ? h.div.class("app").children(
+              h.header.class("bar").children(
+                Brand(h),
+                school !== undefined &&
+                  SchoolBar(h, {
+                    key: `${school} ${user.email}`,
+                    props: { email: user.email, id: school },
+                  }),
+                Avatar(h, user.email),
+                h.button
+                  .class("button quiet")
+                  .on("click", HomePageMessage.ClickedLogOut())
+                  .children("Abmelden"),
+              ),
               h.section.class("start").children(
                 model.error !== "" && h.p.attr("role", "alert").children(model.error),
                 school === undefined

@@ -2,7 +2,8 @@ import { Component, Head } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { GetSchools, Schools, states } from "./Schools.ts";
+import { AppRoute } from "../routes.ts";
+import { GetSchools, Schools } from "./Schools.ts";
 import { SubjectList } from "./subjects/SubjectList.ts";
 
 /** One school, for the people who plan for it and the admin. */
@@ -34,16 +35,48 @@ export const SchoolPageNoDeps = Html.component({
     if (school === undefined) {
       return h.p("Diese Schule gibt es nicht, oder Ihr Konto gehört nicht zu ihr.");
     }
-    return h.div
-      .class("school")
-      .children(
-        h.h1(school.name),
-        h.p.class("state").children(states[school.state]),
-        SubjectList(h, { props: { school: id } }),
-      );
+    return SubjectList(h, { props: { school: id } });
   },
 });
 
 export const SchoolPage = SchoolPageNoDeps.pipe(
+  Component.provide(GetSchools.layer.pipe(Layer.provide(Schools.layerHttp))),
+);
+
+/** What the bar at the top holds for a school: the way to its lists, and its name. */
+export const SchoolBarNoDeps = Html.component({
+  name: "SchoolBar",
+  props: Schema.Struct({ email: Schema.String, id: Schema.Number }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+  queries: {
+    schools: { query: GetSchools, args: ({ props }) => ({ email: props.email }) },
+  },
+}).make({
+  init: () => ({}),
+  update: {},
+  view: (h) => {
+    const { id } = h.props;
+    const result = h.queries.schools;
+    const school = AsyncResult.isSuccess(result)
+      ? result.value.schools.find((one) => one.id === id)
+      : undefined;
+    if (school === undefined) return h.div.class("where");
+    return h.div.class("where").children(
+      h.nav.attr("aria-label", "Schule").children(
+        h.a
+          .class("tab")
+          .attrs({
+            href: AppRoute.print(AppRoute.School({ params: { id } })),
+            "aria-current": "page",
+          })
+          .children("Fächer"),
+      ),
+      h.span.class("place").children(school.name),
+    );
+  },
+});
+
+export const SchoolBar = SchoolBarNoDeps.pipe(
   Component.provide(GetSchools.layer.pipe(Layer.provide(Schools.layerHttp))),
 );

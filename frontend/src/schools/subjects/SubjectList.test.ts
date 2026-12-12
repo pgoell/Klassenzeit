@@ -1,6 +1,5 @@
 import { HtmlCommand } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Refused } from "../../accounts/Api.ts";
@@ -11,33 +10,44 @@ const subjects = [
   { id: 7, name: "Deutsch" },
   { id: 8, name: "Sport" },
 ];
-const rename = HtmlLocator.role("button", { name: "Deutsch umbenennen" });
+const row = (name: string) => HtmlLocator.role("button", { name });
+const alert = HtmlLocator.role("alert");
 
 describe("SubjectList", () => {
-  it.effect("puts the form in the place of the subject until the rename is over", () =>
+  it.effect("opens the subject that is clicked and closes it after the rename", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
       s.loaded("subjects", subjects)
-        .click(rename)
-        .expect(rename)
-        .toBeAbsent()
-        .expect(HtmlLocator.role("button", { name: "Sport umbenennen" }))
-        .toExist()
-        .childEmit(SubjectForm, "7", SubjectFormEvents.Cancelled())
-        .expect(rename)
-        .toExist()
+        .click(row("Deutsch"))
+        .expect(row("Deutsch"))
+        .toHaveAttribute("aria-current", "true")
+        .childEmit(SubjectForm, "7", SubjectFormEvents.Saved())
         .resolve(HtmlCommand.Focus, { found: true });
+      assert.throws(() => s.childEmit(SubjectForm, "7", SubjectFormEvents.Saved()), /no child/);
     }),
   );
 
-  it.effect("says so when the subject goes away during the rename", () =>
+  it.effect("keeps the panel open while one subject after another is added", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", [])
+        .click(row("Fach hinzufügen"))
+        .childEmit(SubjectForm, "new", SubjectFormEvents.Saved())
+        .loaded("subjects", subjects)
+        .childEmit(SubjectForm, "new", SubjectFormEvents.Cancelled())
+        .resolve(HtmlCommand.Focus, { found: true });
+      assert.throws(() => s.childEmit(SubjectForm, "new", SubjectFormEvents.Saved()), /no child/);
+    }),
+  );
+
+  it.effect("says so when the open subject goes away", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
       s.loaded("subjects", subjects)
-        .click(rename)
+        .click(row("Deutsch"))
         .loaded("subjects", subjects.slice(1))
-        .expect(HtmlLocator.role("alert"))
-        .toHaveText("Das Fach, das Sie umbenennen, gibt es nicht mehr.");
+        .expect(alert)
+        .toHaveText("Dieses Fach gibt es nicht mehr.");
     }),
   );
 
@@ -45,27 +55,34 @@ describe("SubjectList", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
       s.loaded("subjects", subjects)
-        .click(HtmlLocator.role("button", { name: "Sport löschen" }))
+        .click(row("Sport"))
+        .childEmit(SubjectForm, "8", SubjectFormEvents.RequestedRemove())
         .expectExact(RemoveSubject);
       assert.deepStrictEqual(s.pending[0]?.command.args, { school: 1, subject: 8 });
       s.resolve(RemoveSubject, SubjectListMessage.FailedRemoveSubject({ reason: "Down." }))
-        .expect(HtmlLocator.role("alert"))
-        .toHaveText("Down.");
+        .expect(alert)
+        .toHaveText("Down.")
+        .childEmit(SubjectForm, "8", SubjectFormEvents.RequestedRemove())
+        .resolve(RemoveSubject, SubjectListMessage.SucceededRemoveSubject({ subject: 8 }))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .loaded("subjects", subjects.slice(0, 1))
+        .expect(alert)
+        .toBeAbsent();
     }),
   );
 
-  it.effect("tells an empty list from one that does not load", () =>
+  it.effect("keeps the list and the open subject when it does not load again", () =>
     Effect.gen(function* () {
-      const empty = Locator.text("Noch gibt es keine Fächer. Tragen Sie das erste ein.");
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", []).expect(empty).toExist();
-      const failed = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      failed
+      s.loaded("subjects", subjects)
+        .click(row("Deutsch"))
         .loadFailed("subjects", new Refused({ reason: "down" }))
-        .expect(empty)
-        .toBeAbsent()
-        .expect(HtmlLocator.role("alert"))
-        .toHaveText("Die Fächer lassen sich gerade nicht laden.");
+        .expect(alert)
+        .toHaveText("Die Fächer lassen sich gerade nicht laden.")
+        .expect(row("Sport"))
+        .toExist()
+        .childEmit(SubjectForm, "7", SubjectFormEvents.Cancelled())
+        .resolve(HtmlCommand.Focus, { found: true });
     }),
   );
 });

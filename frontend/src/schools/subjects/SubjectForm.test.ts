@@ -17,7 +17,8 @@ describe("SubjectForm", () => {
   it.effect("adds a subject and is empty for the next one", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
-      const name = HtmlLocator.label("Neues Fach");
+      s.resolve(HtmlCommand.Focus, { found: true });
+      const name = HtmlLocator.label("Name");
       s.type(name, " Deutsch ").click(add).expectExact(SaveSubject);
       assert.deepStrictEqual(s.pending[0]?.command.args, {
         school: 1,
@@ -37,7 +38,8 @@ describe("SubjectForm", () => {
   it.effect("keeps a refused name, says why and sends it again", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
-      s.type(HtmlLocator.label("Neues Fach"), "Deutsch")
+      s.resolve(HtmlCommand.Focus, { found: true });
+      s.type(HtmlLocator.label("Name"), "Deutsch")
         .click(add)
         .resolve(
           SaveSubject,
@@ -45,7 +47,7 @@ describe("SubjectForm", () => {
         )
         .expect(alert)
         .toHaveText("Taken.")
-        .expect(HtmlLocator.label("Neues Fach"))
+        .expect(HtmlLocator.label("Name"))
         .toHaveValue("Deutsch")
         .click(add)
         .resolve(SaveSubject, SubjectFormMessage.SucceededSaveSubject())
@@ -56,7 +58,8 @@ describe("SubjectForm", () => {
   it.effect("says which name was refused when the next one is already typed", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
-      const name = HtmlLocator.label("Neues Fach");
+      s.resolve(HtmlCommand.Focus, { found: true });
+      const name = HtmlLocator.label("Name");
       s.type(name, "Deutsch")
         .click(add)
         .type(name, "Sport")
@@ -74,7 +77,8 @@ describe("SubjectForm", () => {
   it.effect("takes a name of spaces for none", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
-      s.type(HtmlLocator.label("Neues Fach"), "   ")
+      s.resolve(HtmlCommand.Focus, { found: true });
+      s.type(HtmlLocator.label("Name"), "   ")
         .click(add)
         .expect(alert)
         .toHaveText("Bitte geben Sie den Namen des Fachs ein.");
@@ -86,7 +90,7 @@ describe("SubjectForm", () => {
     Effect.gen(function* () {
       const subject = { id: 7, name: "Deutsch" };
       const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject });
-      const name = HtmlLocator.label("Neuer Name für Deutsch");
+      const name = HtmlLocator.label("Name");
       s.resolve(HtmlCommand.Focus, { found: true })
         .expect(name)
         .toHaveValue("Deutsch")

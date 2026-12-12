@@ -2,21 +2,21 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { SchoolPageNoDeps } from "./SchoolPage.ts";
+import { SchoolBarNoDeps, SchoolPageNoDeps } from "./SchoolPage.ts";
 
 const email = "ada@example.com";
 const lindenschule = { id: 1, name: "Lindenschule", state: "HE" as const, planners: [] };
 const answer = { email, admin: false, schools: [lindenschule] };
 
 describe("SchoolPage", () => {
-  it.effect("shows the school of the address", () =>
+  it.effect("names the school in the bar", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SchoolPageNoDeps, { email, id: 1 });
+      const s = yield* HtmlScene.make(SchoolBarNoDeps, { email, id: 1 });
       s.loaded("schools", answer)
-        .expect(HtmlLocator.role("heading", { name: "Lindenschule" }))
+        .expect(Locator.text("Lindenschule"))
         .toExist()
-        .expect(Locator.text("Hessen"))
-        .toExist();
+        .expect(HtmlLocator.role("link", { name: "Fächer" }))
+        .toHaveAttribute("href", "/schools/1");
     }),
   );
 
@@ -25,9 +25,7 @@ describe("SchoolPage", () => {
       const s = yield* HtmlScene.make(SchoolPageNoDeps, { email, id: 2 });
       s.loaded("schools", answer)
         .expect(Locator.text("Diese Schule gibt es nicht, oder Ihr Konto gehört nicht zu ihr."))
-        .toExist()
-        .expect(HtmlLocator.role("heading"))
-        .toBeAbsent();
+        .toExist();
     }),
   );
 });
