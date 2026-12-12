@@ -16,7 +16,7 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
       "Ihr Browser übermittelt Ihre IP-Adresse, die aufgerufene Adresse und seine Kennung (User-Agent). Ohne diese Daten kann der Server die Seite nicht ausliefern. Er führt kein Protokoll der Zugriffe.",
     ),
     h.p(
-      "Tritt ein Fehler auf, können diese Daten mit Datum und Uhrzeit in einer Fehlermeldung des Servers stehen. Scheitert der Versand einer Mail, kann die Meldung die E-Mail-Adresse enthalten. Ich nutze die Meldungen nur zur Fehlersuche und für die Sicherheit des Servers. Eine feste Frist gibt es nicht: Sie werden gelöscht, wenn das Programm, das sie geschrieben hat, neu eingerichtet wird.",
+      "Tritt ein Fehler auf, können diese Daten mit Datum und Uhrzeit in einer Fehlermeldung des Servers stehen. Scheitert der Versand einer Mail, kann die Meldung die E-Mail-Adresse enthalten. Ich nutze die Meldungen nur zur Fehlersuche und für die Sicherheit des Servers. Eine feste Frist gibt es nicht. Neue Meldungen des Webservers überschreiben die ältesten, zurzeit nach etwa drei Wochen. Die Meldungen von Klassenzeit selbst, etwa zum Mailversand, werden gelöscht, wenn eine neue Version eingerichtet wird.",
     ),
     h.p(
       "Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist, die Seite sicher und fehlerfrei auszuliefern.",
