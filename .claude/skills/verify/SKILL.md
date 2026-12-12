@@ -33,11 +33,12 @@ It builds and starts the server from this checkout, checks the page title and th
 
 ## Drive
 
-The flows that must always work are the functions `http`, `accounts`, `schools` and `guessing` in `drive.ts`:
+The flows that must always work are the functions `http`, `accounts`, `schools`, `legal` and `guessing` in `drive.ts`:
 
 - `/api/health` answers `ok`, an unknown path under `/api` answers 404, and any other path gets the page.
 - The landing page opens the dialogs to register and to log in, and Escape closes them.
 - A new address signs up with a mailed link, logs out, recovers the password with another link and logs in. A used link and the old password are refused.
+- Every page and every dialog links to the Impressum and the privacy notice, which open without a login.
 - After 20 wrong passwords from one client the next gets 429.
 - The admin creates a school and adds a planner, who then sees it. An account without a school is told so.
 
@@ -52,6 +53,7 @@ Each run writes `target/verify/<time>/`, which git ignores:
 - `landing.png`: what a visitor sees
 - `sign-up.png`, `wrong-password.png`: two of the forms
 - `forgot-logged-in.png`: the dialog of `/forgot` over the page of a logged-in person
+- `landing-*.png`, `sign-up-*.png`, `impressum-*.png`, `datenschutz-*.png`: each at desktop and phone width
 - `server.log`, `server.err.log`: the server
 
 Put the command and the transcript under Testing in the pull request. Open the screenshot yourself before you claim how something looks.

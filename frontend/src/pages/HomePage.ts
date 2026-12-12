@@ -11,6 +11,7 @@ import { Overview } from "../schools/Overview.ts";
 import { Avatar } from "./Avatar.ts";
 import { Brand } from "./Brand.ts";
 import { Landing } from "./Landing.ts";
+import { LegalLinks } from "./legal/LegalLinks.ts";
 
 export const HomePageMessage = UiSchema.TaggedEnum({
   RequestedCloseDialog: {},
@@ -129,6 +130,7 @@ export const HomePageNoDeps = Html.component({
                           kind === "login"
                             ? LoginForm(h, {})
                             : LinkForm(h, { props: { purpose: kind } }),
+                          LegalLinks(h),
                           dialog
                             .close(h.button.class("close").attr("aria-label", "Schließen"))
                             .children("×"),
