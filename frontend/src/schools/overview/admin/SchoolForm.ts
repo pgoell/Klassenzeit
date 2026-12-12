@@ -1,8 +1,8 @@
 import { Command, Component, UiSchema, Validation } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
-import { Field } from "../../accounts/Field.ts";
-import { School, Schools, SchoolsTag, states } from "../Schools.ts";
+import { Field } from "../../../accounts/Field.ts";
+import { School, Schools, SchoolsTag, states } from "../../Schools.ts";
 
 const SchoolValidation = Validation.make({
   name: {

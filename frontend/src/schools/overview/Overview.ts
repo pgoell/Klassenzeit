@@ -2,11 +2,11 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { AppRoute } from "../routes.ts";
+import { AppRoute } from "../../routes.ts";
+import { GetSchools, Schools, states } from "../Schools.ts";
 import { DeleteSchool } from "./admin/DeleteSchool.ts";
 import { Planners } from "./admin/Planners.ts";
 import { SchoolForm } from "./admin/SchoolForm.ts";
-import { GetSchools, Schools, states } from "./Schools.ts";
 
 const AddButton = Html.ref("Overview.add", "button");
 const EditButton = Html.ref("Overview.edit", "button");

@@ -1,5 +1,5 @@
 import type { Html } from "@effect/ui/html";
-import { Brand } from "../Brand.ts";
+import { Brand } from "../frame/Brand.ts";
 import { Contact } from "./Contact.ts";
 
 export const ImpressumPage = <M>(h: Html.H<M>) =>
