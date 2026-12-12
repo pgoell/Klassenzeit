@@ -449,7 +449,6 @@ main:has(.app) {
 .head .count {
   align-self: flex-end;
   padding-bottom: 0.9rem;
-  flex: 1;
   color: var(--muted);
   font-size: 0.94rem;
 }
@@ -893,6 +892,14 @@ legend {
 
 .presence .cell {
   min-height: 1.75rem;
+}
+
+.head > .button {
+  margin-left: auto;
+}
+
+.head > .button ~ .button {
+  margin-left: 0;
 }
 
 @media (max-width: 60rem) {
