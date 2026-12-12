@@ -85,4 +85,19 @@ describe("SubjectList", () => {
         .resolve(HtmlCommand.Focus, { found: true });
     }),
   );
+
+  it.effect("keeps the form until the server has answered", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", subjects)
+        .click(row("Fach hinzufügen"))
+        .childEmit(SubjectForm, "new", SubjectFormEvents.StartedSaving())
+        .expect(row("Deutsch"))
+        .toBeDisabled()
+        .childEmit(SubjectForm, "new", SubjectFormEvents.Settled())
+        .click(row("Deutsch"))
+        .childEmit(SubjectForm, "7", SubjectFormEvents.Cancelled())
+        .resolve(HtmlCommand.Focus, { found: true });
+    }),
+  );
 });

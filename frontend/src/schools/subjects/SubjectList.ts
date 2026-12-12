@@ -19,6 +19,8 @@ export const SubjectListMessage = UiSchema.TaggedEnum({
   RequestedRemove: { subject: Schema.Number },
   SucceededRemoveSubject: { subject: Schema.Number },
   FailedRemoveSubject: { reason: Schema.String },
+  StartedSaving: {},
+  SettledForm: {},
 });
 
 export class RemoveSubject extends Command.Service<RemoveSubject>()("subjects/RemoveSubject", {
@@ -46,6 +48,8 @@ export const SubjectListNoDeps = Html.component({
   props: Schema.Struct({ school: Schema.Number }),
   model: Schema.Struct({
     open: Schema.NullOr(Schema.Union([Schema.Literal("new"), Schema.Number])),
+    /** The form still waits for answers, so it must not give way to another one. */
+    busy: Schema.Boolean,
     error: Schema.String,
   }),
   message: SubjectListMessage,
@@ -54,19 +58,21 @@ export const SubjectListNoDeps = Html.component({
   },
   restore: false,
 }).make({
-  init: () => ({ open: null, error: "" }),
+  init: () => ({ open: null, busy: false, error: "" }),
   update: {
-    ClickedAdd: () => ({ open: "new", error: "" }),
+    ClickedAdd: ($) => $.evolve({ open: "new", error: "" }),
     FinishedAdd: ($) => $.evolve({ open: null }).run(focus(AddButton)),
-    ClickedSubject: (_, { subject }) => ({ open: subject, error: "" }),
+    ClickedSubject: ($, { subject }) => $.evolve({ open: subject, error: "" }),
     FinishedRename: ($, { subject }) => $.evolve({ open: null }).run(focus(Row.at(`${subject}`))),
     RequestedRemove: ($, { subject }) =>
       $.evolve({ error: "" }).run(RemoveSubject.make({ school: $.props.school, subject })),
     SucceededRemoveSubject: ($, { subject }) =>
       $.model.open === subject ? $.evolve({ open: null }).run(focus(AddButton)) : $.model,
+    StartedSaving: ($) => $.evolve({ busy: true }),
+    SettledForm: ($) => $.evolve({ busy: false }),
     FailedRemoveSubject: ($, { reason }) => $.evolve({ error: reason }),
   },
-  view: (h, { open, error }) => {
+  view: (h, { open, busy, error }) => {
     const { school } = h.props;
     const result = h.queries.subjects;
     const subjects = Option.getOrNull(AsyncResult.value(result));
@@ -80,6 +86,7 @@ export const SubjectListNoDeps = Html.component({
           h.button
             .ref(AddButton)
             .class("button")
+            .disabled(busy)
             .on("click", SubjectListMessage.ClickedAdd())
             .children("Fach hinzufügen"),
         ),
@@ -102,6 +109,7 @@ export const SubjectListNoDeps = Html.component({
                     h.button
                       .ref(Row.at(`${id}`))
                       .attr("aria-current", id === open ? "true" : undefined)
+                      .disabled(busy)
                       .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
                       .children(
                         h.span
@@ -117,6 +125,8 @@ export const SubjectListNoDeps = Html.component({
             key: "new",
             props: { school, subject: null },
             onEmit: {
+              StartedSaving: () => SubjectListMessage.StartedSaving(),
+              Settled: () => SubjectListMessage.SettledForm(),
               Saved: () => undefined,
               Cancelled: () => SubjectListMessage.FinishedAdd(),
               RequestedRemove: () => undefined,
@@ -127,6 +137,8 @@ export const SubjectListNoDeps = Html.component({
             key: `${subject.id}`,
             props: { school, subject },
             onEmit: {
+              StartedSaving: () => SubjectListMessage.StartedSaving(),
+              Settled: () => SubjectListMessage.SettledForm(),
               Saved: () => SubjectListMessage.FinishedRename({ subject: subject.id }),
               Cancelled: () => SubjectListMessage.FinishedRename({ subject: subject.id }),
               RequestedRemove: () => SubjectListMessage.RequestedRemove({ subject: subject.id }),
