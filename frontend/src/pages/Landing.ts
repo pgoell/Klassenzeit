@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html";
 import { AppRoute } from "../routes.ts";
+import { colourOf } from "../schools/subjects/colour.ts";
 import { Brand } from "./Brand.ts";
 
 const week = [
@@ -9,22 +10,6 @@ const week = [
   ["Deutsch", "Englisch", "Französisch", "Erdkunde", "Kunst"],
   ["Klassenrat", "Französisch", "Englisch", "Geschichte", "Musik"],
 ];
-
-const colours: Readonly<Record<string, string>> = {
-  Deutsch: "#ffcf5a",
-  Mathe: "#8fc4fa",
-  Englisch: "#f9aea2",
-  Französisch: "#c6b8f5",
-  Physik: "#7edadb",
-  Biologie: "#9bdc8c",
-  Geschichte: "#deba90",
-  Erdkunde: "#ccd47c",
-  Sport: "#ffaf66",
-  Kunst: "#f7a6d0",
-  Musik: "#dba9ec",
-  Religion: "#b7c8d8",
-  Klassenrat: "#e5e3dc",
-};
 
 /** What visitors see who are not logged in. */
 export const Landing = <M>(h: Html.H<M>) =>
@@ -55,7 +40,7 @@ export const Landing = <M>(h: Html.H<M>) =>
         week.map((day) =>
           h.div(
             day.map((subject) =>
-              h.span.attr("style", `background:${colours[subject]}`).children(subject),
+              h.span.attr("style", `background:${colourOf(subject)}`).children(subject),
             ),
           ),
         ),

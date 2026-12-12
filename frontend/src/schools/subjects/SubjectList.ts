@@ -1,17 +1,23 @@
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { colourOf } from "./colour.ts";
 import { SubjectForm } from "./SubjectForm.ts";
 import { GetSubjects, Subjects, SubjectsTag } from "./Subjects.ts";
 
-const RenameButton = Html.ref("SubjectList.rename", "button");
+const Row = Html.ref("SubjectList.row", "button");
+const AddButton = Html.ref("SubjectList.add", "button");
+
+const focus = (ref: typeof Row) => HtmlCommand.Focus.make({ ref }).pipe(Command.asNoop);
 
 export const SubjectListMessage = UiSchema.TaggedEnum({
-  ClickedRename: { subject: Schema.Number },
+  ClickedAdd: {},
+  FinishedAdd: {},
+  ClickedSubject: { subject: Schema.Number },
   FinishedRename: { subject: Schema.Number },
-  ClickedRemove: { subject: Schema.Number },
-  SucceededRemoveSubject: {},
+  RequestedRemove: { subject: Schema.Number },
+  SucceededRemoveSubject: { subject: Schema.Number },
   FailedRemoveSubject: { reason: Schema.String },
 });
 
@@ -26,7 +32,7 @@ export class RemoveSubject extends Command.Service<RemoveSubject>()("subjects/Re
       return ({ school, subject }) =>
         subjects.remove(school, subject).pipe(
           Effect.match({
-            onSuccess: () => SubjectListMessage.SucceededRemoveSubject(),
+            onSuccess: () => SubjectListMessage.SucceededRemoveSubject({ subject }),
             onFailure: ({ reason }) => SubjectListMessage.FailedRemoveSubject({ reason }),
           }),
         );
@@ -34,81 +40,99 @@ export class RemoveSubject extends Command.Service<RemoveSubject>()("subjects/Re
   );
 }
 
-/** The subjects of a school, for its planners to change. */
+/** The subjects of a school, with a panel beside them to add or change one. */
 export const SubjectListNoDeps = Html.component({
   name: "SubjectList",
   props: Schema.Struct({ school: Schema.Number }),
-  model: Schema.Struct({ renaming: Schema.NullOr(Schema.Number), error: Schema.String }),
+  model: Schema.Struct({
+    open: Schema.NullOr(Schema.Union([Schema.Literal("new"), Schema.Number])),
+    error: Schema.String,
+  }),
   message: SubjectListMessage,
   queries: {
     subjects: { query: GetSubjects, args: ({ props }) => ({ school: props.school }) },
   },
   restore: false,
 }).make({
-  init: () => ({ renaming: null, error: "" }),
+  init: () => ({ open: null, error: "" }),
   update: {
-    ClickedRename: (_, { subject }) => ({ renaming: subject, error: "" }),
-    FinishedRename: ($, { subject }) =>
-      $.evolve({ renaming: null }).run(
-        HtmlCommand.Focus.make({ ref: RenameButton.at(`${subject}`) }).pipe(Command.asNoop),
-      ),
-    ClickedRemove: ($, { subject }) =>
+    ClickedAdd: () => ({ open: "new", error: "" }),
+    FinishedAdd: ($) => $.evolve({ open: null }).run(focus(AddButton)),
+    ClickedSubject: (_, { subject }) => ({ open: subject, error: "" }),
+    FinishedRename: ($, { subject }) => $.evolve({ open: null }).run(focus(Row.at(`${subject}`))),
+    RequestedRemove: ($, { subject }) =>
       $.evolve({ error: "" }).run(RemoveSubject.make({ school: $.props.school, subject })),
-    SucceededRemoveSubject: ($) => $.model,
+    SucceededRemoveSubject: ($, { subject }) =>
+      $.model.open === subject ? $.evolve({ open: null }).run(focus(AddButton)) : $.model,
     FailedRemoveSubject: ($, { reason }) => $.evolve({ error: reason }),
   },
-  view: (h, model) => {
+  view: (h, { open, error }) => {
     const { school } = h.props;
     const result = h.queries.subjects;
-    const subjects = AsyncResult.isSuccess(result) ? result.value : [];
-    return h.section.class("subjects").children(
-      h.h2("Fächer"),
+    const subjects = Option.getOrNull(AsyncResult.value(result));
+    const subject = subjects?.find(({ id }) => id === open);
+    return h.div(
+      h.div
+        .class("head")
+        .children(
+          h.h1("Fächer"),
+          subjects !== null && h.span.class("count").children(`${subjects.length}`),
+          h.button
+            .ref(AddButton)
+            .class("button")
+            .on("click", SubjectListMessage.ClickedAdd())
+            .children("Fach hinzufügen"),
+        ),
       AsyncResult.isFailure(result) &&
         h.p.attr("role", "alert").children("Die Fächer lassen sich gerade nicht laden."),
-      AsyncResult.isSuccess(result) &&
-        subjects.length === 0 &&
-        h.p("Noch gibt es keine Fächer. Tragen Sie das erste ein."),
-      subjects.length > 0 &&
-        h.ul
-          .class("rows")
-          .attr("aria-label", "Fächer")
-          .children(
-            subjects.map((subject) => {
-              const finished = SubjectListMessage.FinishedRename({ subject: subject.id });
-              return h.li.key(`${subject.id}`).children(
-                model.renaming === subject.id
-                  ? SubjectForm(h, {
-                      key: `${subject.id}`,
-                      props: { school, subject },
-                      onEmit: { Saved: () => finished, Cancelled: () => finished },
-                    })
-                  : [
-                      h.span(subject.name),
-                      h.button
-                        .ref(RenameButton.at(`${subject.id}`))
-                        .class("button quiet")
-                        .attr("aria-label", `${subject.name} umbenennen`)
-                        .on("click", SubjectListMessage.ClickedRename({ subject: subject.id }))
-                        .children("Umbenennen"),
-                      h.button
-                        .class("button quiet")
-                        .attr("aria-label", `${subject.name} löschen`)
-                        .on("click", SubjectListMessage.ClickedRemove({ subject: subject.id }))
-                        .children("Löschen"),
-                    ],
-              );
-            }),
-          ),
-      AsyncResult.isSuccess(result) &&
-        model.renaming !== null &&
-        !subjects.some(({ id }) => id === model.renaming) &&
-        h.p.attr("role", "alert").children("Das Fach, das Sie umbenennen, gibt es nicht mehr."),
-      model.error !== "" && h.p.attr("role", "alert").children(model.error),
-      SubjectForm(h, {
-        key: "new",
-        props: { school, subject: null },
-        onEmit: { Saved: () => undefined, Cancelled: () => undefined },
-      }),
+      error !== "" && h.p.attr("role", "alert").children(error),
+      typeof open === "number" &&
+        subjects !== null &&
+        subject === undefined &&
+        h.p.attr("role", "alert").children("Dieses Fach gibt es nicht mehr."),
+      h.div.class("work").children(
+        subjects?.length === 0
+          ? h.p.class("state").children("Noch gibt es keine Fächer.")
+          : h.ul
+              .class("rows")
+              .attr("aria-label", "Fächer")
+              .children(
+                subjects?.map(({ id, name }) =>
+                  h.li.key(`${id}`).children(
+                    h.button
+                      .ref(Row.at(`${id}`))
+                      .attr("aria-current", id === open ? "true" : undefined)
+                      .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
+                      .children(
+                        h.span
+                          .class("subject")
+                          .attr("style", `background:${colourOf(name)}`)
+                          .children(name),
+                      ),
+                  ),
+                ),
+              ),
+        open === "new" &&
+          SubjectForm(h, {
+            key: "new",
+            props: { school, subject: null },
+            onEmit: {
+              Saved: () => undefined,
+              Cancelled: () => SubjectListMessage.FinishedAdd(),
+              RequestedRemove: () => undefined,
+            },
+          }),
+        subject !== undefined &&
+          SubjectForm(h, {
+            key: `${subject.id}`,
+            props: { school, subject },
+            onEmit: {
+              Saved: () => SubjectListMessage.FinishedRename({ subject: subject.id }),
+              Cancelled: () => SubjectListMessage.FinishedRename({ subject: subject.id }),
+              RequestedRemove: () => SubjectListMessage.RequestedRemove({ subject: subject.id }),
+            },
+          }),
+      ),
     );
   },
 });
