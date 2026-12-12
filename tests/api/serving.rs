@@ -35,3 +35,21 @@ async fn serves_the_api_the_page_and_its_assets(db: PgPool) {
         StatusCode::NOT_FOUND
     );
 }
+
+#[sqlx::test]
+async fn a_version_starts_on_tables_that_a_newer_one_changed(db: PgPool) {
+    World::new(db.clone()).await;
+    sqlx::query(
+        "INSERT INTO _sqlx_migrations (version, description, success, checksum, execution_time)
+         VALUES (9999, 'from a newer version', true, '', 0)",
+    )
+    .execute(&db)
+    .await
+    .unwrap();
+
+    let world = World::new(db).await;
+    let health = world
+        .send(Method::GET, "/api/health", Value::Null, &[])
+        .await;
+    assert_eq!(health.body, "ok");
+}
