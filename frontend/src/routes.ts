@@ -2,7 +2,7 @@ import { Route } from "@effect/ui";
 import { Schema } from "effect";
 
 /** What a school has a page for besides its subjects, and the name on the tab. */
-export const parts = { teachers: "Lehrkräfte", times: "Zeiten" } as const;
+export const parts = { teachers: "Lehrkräfte", rooms: "Räume", times: "Zeiten" } as const;
 
 export const Part = Schema.Literals(Object.keys(parts) as ReadonlyArray<keyof typeof parts>);
 

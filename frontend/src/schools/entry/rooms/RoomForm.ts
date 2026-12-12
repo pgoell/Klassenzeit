@@ -1,0 +1,104 @@
+import { UiSchema, Validation } from "@effect/ui";
+import { Html } from "@effect/ui/html";
+import { Option, Schema } from "effect";
+import { Field } from "../../../accounts/Field.ts";
+import { Picks } from "../record/Picks.ts";
+import { RecordPanel } from "../record/RecordPanel.ts";
+import { Data, Room } from "../SchoolData.ts";
+import { colourOf } from "../subjects/colour.ts";
+
+const RoomValidation = Validation.make({
+  name: {
+    required: "Bitte geben Sie einen Namen oder eine Nummer ein.",
+    isEmpty: (name) => name.trim() === "",
+    rules: [],
+  },
+  unitsAtOnce: {
+    required: "Bitte geben Sie eine Zahl ein.",
+    rules: [[(typed) => /^\s*[1-9]\d?\s*$/.test(typed), "Bitte geben Sie eine Zahl ab 1 ein."]],
+  },
+});
+
+export const RoomFormMessage = UiSchema.TaggedEnum({
+  UpdatedName: { value: Schema.String },
+  UpdatedUnitsAtOnce: { value: Schema.String },
+  ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
+  SubmittedPanel: {},
+  ClosedPanel: {},
+});
+
+export const RoomFormEvents = UiSchema.TaggedEnum({ Closed: {} });
+
+export const RoomForm = Html.component({
+  name: "RoomForm",
+  props: Schema.Struct({ school: Schema.Number, data: Data, room: Schema.NullOr(Room) }),
+  model: Schema.Struct({ form: RoomValidation.State, subjects: Room.fields.subjects }),
+  message: RoomFormMessage,
+  events: RoomFormEvents,
+  restore: false,
+}).make({
+  init: ($) => ({
+    form: RoomValidation.init({
+      name: $.props.room?.name ?? "",
+      unitsAtOnce: `${$.props.room?.units_at_once ?? 1}`,
+    }),
+    subjects: $.props.room?.subjects ?? [],
+  }),
+  update: {
+    UpdatedName: ($, { value }) =>
+      $.evolve({ form: (form) => RoomValidation.change(form, "name", value) }),
+    UpdatedUnitsAtOnce: ($, { value }) =>
+      $.evolve({ form: (form) => RoomValidation.change(form, "unitsAtOnce", value) }),
+    ChangedSubjects: ($, { subjects }) => $.evolve({ subjects }),
+    SubmittedPanel: ($) => $.evolve({ form: RoomValidation.submit }),
+    ClosedPanel: ($) => $.emit(RoomFormEvents.Closed()),
+  },
+  view: (h, { form, subjects }) => {
+    const { school, data, room } = h.props;
+    const { fields } = RoomValidation.validate(form);
+    const valid = Option.getOrNull(RoomValidation.validate(RoomValidation.submit(form)).value);
+    return RecordPanel(h, {
+      props: {
+        school,
+        kind: "rooms",
+        id: room?.id ?? null,
+        title: room?.name ?? "Neuer Raum",
+        body: valid && { name: valid.name, units_at_once: Number(valid.unitsAtOnce), subjects },
+      },
+      onEmit: {
+        Submitted: () => RoomFormMessage.SubmittedPanel(),
+        Closed: () => RoomFormMessage.ClosedPanel(),
+      },
+      slots: {
+        fields: [
+          Field(h, {
+            label: "Name oder Nummer",
+            type: "text",
+            autocomplete: "off",
+            field: fields.name,
+            value: form.values.name,
+            disabled: false,
+            onInput: (value) => RoomFormMessage.UpdatedName({ value }),
+          }),
+          Field(h, {
+            label: "Wie viele Klassen passen gleichzeitig hinein?",
+            type: "text",
+            autocomplete: "off",
+            field: fields.unitsAtOnce,
+            value: form.values.unitsAtOnce,
+            disabled: false,
+            onInput: (value) => RoomFormMessage.UpdatedUnitsAtOnce({ value }),
+          }),
+          Picks(h, {
+            label: "Fachraum für",
+            add: "Fach hinzufügen",
+            options: data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
+            picked: subjects,
+            onChange: (subjects) => RoomFormMessage.ChangedSubjects({ subjects }),
+          }),
+          h.p.class("state").children("Ein gewöhnliches Klassenzimmer braucht hier kein Fach."),
+        ],
+      },
+    });
+  },
+});
