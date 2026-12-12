@@ -61,7 +61,7 @@ async fn the_admin_reads_hears_and_deletes_what_a_planner_says(db: PgPool) {
 }
 
 #[sqlx::test]
-async fn only_planners_give_feedback_and_only_the_admin_gets_it(db: PgPool) {
+async fn planners_and_the_admin_give_feedback_and_only_the_admin_gets_it(db: PgPool) {
     let world = world(db).await;
     let path = lindenschule(&world).await;
     give(&world, ADA, &path, "", json!(SOUND)).await;
@@ -72,6 +72,9 @@ async fn only_planners_give_feedback_and_only_the_admin_gets_it(db: PgPool) {
         let answer = give(&world, who, &path, "Hallo", Value::Null).await;
         assert_eq!(answer, refusal, "{who}");
     }
+
+    let answer = give(&world, ADMIN, &path, "Hallo", Value::Null).await;
+    assert_eq!(answer, StatusCode::CREATED);
 
     let one = format!("/api/feedback/{}", given(&world).await[0]["id"]);
     let recording = format!("{one}/recording");
@@ -88,7 +91,7 @@ async fn only_planners_give_feedback_and_only_the_admin_gets_it(db: PgPool) {
             assert_eq!(answer.status, refusal, "{method} {path} by {who}");
         }
     }
-    assert_eq!(given(&world).await.len(), 1);
+    assert_eq!(given(&world).await.len(), 2);
 }
 
 #[sqlx::test]
