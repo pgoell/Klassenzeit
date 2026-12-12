@@ -1,0 +1,9 @@
+[package]
+name = "klassenzeit"
+version = "0.1.0"
+edition = "2024"
+description = "Timetabler for schools"
+publish = false
+
+[lints.clippy]
+cognitive_complexity = "deny"

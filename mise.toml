@@ -1,0 +1,75 @@
+[tools]
+# Runs scripts/check-comments.
+python    = "3.14"
+# One minor version, so a new release does not add clippy findings.
+rust      = { version = "1.100", components = "rustfmt,clippy" }
+cargo-deny = "latest"
+"aqua:nextest-rs/nextest/cargo-nextest" = "latest"
+"ubi:bnjbvr/cargo-machete" = "latest"
+bun       = "latest"
+lefthook  = "latest"
+cocogitto = "latest"
+jq        = "latest"
+
+[tasks.install]
+description = "Install git hooks and dependencies"
+run = [
+  "lefthook install",
+  "cargo fetch",
+  "cd frontend && bun install",
+]
+
+# nextest runs no doctests, so `cargo test --doc` does.
+[tasks.test]
+description = "Run tests"
+run = [
+  "cargo nextest run",
+  "cargo test --doc",
+  "cd frontend && bun --bun run vitest run",
+]
+
+[tasks.lint]
+description = "Format-check, clippy, dependency checks, biome and tsc"
+run = [
+  "cargo fmt --check",
+  "cargo clippy --all-targets -- -D warnings",
+  "cargo deny check",
+  "cargo machete",
+  "cd frontend && bun --bun run biome check",
+  "cd frontend && bun --bun run tsc --noEmit",
+]
+
+[tasks.fmt]
+description = "Auto-format"
+run = [
+  "cargo fmt",
+  "cd frontend && bun --bun run biome format --write",
+]
+
+[tasks."fe:dev"]
+description = "Run the frontend dev server"
+dir = "frontend"
+run = "bun --bun run vite"
+
+[tasks."fe:build"]
+description = "Build the frontend into frontend/dist"
+dir = "frontend"
+run = "bun --bun run vite build"
+
+[tasks.check-commits]
+description = "Verify commits since origin/master are conventional"
+run = '''
+if git rev-parse -q --verify origin/master >/dev/null; then
+  cog check origin/master..HEAD
+else
+  cog check
+fi
+'''
+
+[tasks."repo:apply-settings"]
+description = "Apply GitHub repo + branch-protection settings from .github/*.json, turn on Dependabot security updates"
+run = "bash scripts/apply-github-settings.sh"
+
+[tasks."repo:check-settings"]
+description = "Diff live branch protection against .github/branch-protection.json, check security settings"
+run = "bash scripts/apply-github-settings.sh --check"

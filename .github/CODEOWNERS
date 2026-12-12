@@ -1,0 +1,22 @@
+/.github/ @pgoell
+/scripts/ @pgoell
+/mise.toml @pgoell
+/REVIEW.md @pgoell
+
+/.claude/ @pgoell
+/.config/ @pgoell
+CLAUDE.md @pgoell
+
+/deploy/ @pgoell
+Dockerfile* @pgoell
+compose*.yml @pgoell
+compose*.yaml @pgoell
+
+migrations/ @pgoell
+
+Cargo.toml @pgoell
+Cargo.lock @pgoell
+/deny.toml @pgoell
+/clippy.toml @pgoell
+package.json @pgoell
+bun.lock @pgoell
