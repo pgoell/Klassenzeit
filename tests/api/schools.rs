@@ -183,7 +183,7 @@ async fn bad_schools_and_unknown_planners_are_refused(db: PgPool) {
     );
 }
 
-/// The code, the table and the page each list the states.
+/// The code and the table each list the states.
 #[sqlx::test]
 async fn every_state_can_have_a_school(db: PgPool) {
     let world = world(db).await;

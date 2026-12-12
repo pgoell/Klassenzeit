@@ -65,7 +65,9 @@ export class Schools extends Context.Service<
             HttpClientRequest.post("/schools").pipe(
               HttpClientRequest.bodyJsonUnsafe({ name, state }),
             ),
-            { 422: "Der Name darf höchstens 200 Zeichen haben." },
+            {
+              422: "Dieser Name geht nicht. Er darf höchstens 200 Zeichen und keine Tabulatoren enthalten.",
+            },
           ),
         addPlanner: (school, email) =>
           send(
