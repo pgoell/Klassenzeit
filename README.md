@@ -15,7 +15,20 @@ mise run serve    # the whole app on http://127.0.0.1:3000
 mise run fe:dev   # the frontend on Vite's dev server
 ```
 
-`KLASSENZEIT_ADDR` (default `127.0.0.1:3000`) is the address the server listens on, and `KLASSENZEIT_WEB` (default `frontend/dist`) the folder with the built frontend.
+The app needs Postgres and a mail server. For development and tests `mise run services` starts both in Docker from `compose.yaml`, and the tasks above do that by themselves. Mails go nowhere: read them at <http://127.0.0.1:58025>. For `mise run fe:dev`, run `mise run serve` beside it, because Vite passes `/api` on to port 3000.
+
+The server reads its settings from the environment and does not start without them. `mise.toml` has the values for development.
+
+| Setting | What it is |
+| --- | --- |
+| `DATABASE_URL` | the Postgres database; the server brings its tables up to date on start (`migrations/`) |
+| `KLASSENZEIT_ADDR` | the address to listen on |
+| `KLASSENZEIT_WEB` | the folder with the built frontend |
+| `KLASSENZEIT_URL` | where users reach the app, no slash at the end; mailed links start with it |
+| `KLASSENZEIT_SMTP` | the mail server, such as `smtp://user:password@host:587?tls=required` |
+| `KLASSENZEIT_MAIL_FROM` | the sender of every mail |
+
+The limits on mails and logins count by client, and take the client's address from the header `X-Real-Ip`. The reverse proxy in front must set that header itself and drop what a client sends.
 
 ## Deploy
 

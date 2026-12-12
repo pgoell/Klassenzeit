@@ -9,9 +9,23 @@ publish = false
 cognitive_complexity = "deny"
 
 [dependencies]
+argon2 = "0.6.0"
 axum = "0.8.9"
-tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
+axum-extra = { version = "0.12.6", features = ["cookie"] }
+getrandom = "0.4.4"
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "ring", "rustls-native-certs"] }
+serde = { version = "1.0.230", features = ["derive"] }
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "postgres", "macros", "migrate"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal", "sync"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
 
 [dev-dependencies]
+serde_json = "1.0.157"
+tokio = { version = "1.54.2", features = ["io-util"] }
 tower = { version = "0.5.3", features = ["util"] }
+
+# Without this, hashing a password takes a second in a debug build.
+[profile.dev.package]
+argon2 = { opt-level = 3 }
+blake2 = { opt-level = 3 }

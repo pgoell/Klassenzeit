@@ -10,7 +10,9 @@ Timetabler for schools
 ## Layout
 
 - `src/`: the HTTP server, as the library (`lib.rs`) and the executable (`main.rs`) that reads its settings from the environment
-- `tests/`: integration tests, run by nextest
+- `src/accounts.rs`: signing up, logging in, recovering a password, and the limits against abuse
+- `migrations/`: the tables, applied when the server starts
+- `tests/api/`: integration tests over HTTP against a real Postgres, run by nextest
 - `frontend/`: the Effect UI app (bun, Vite); components and their tests sit side by side in `frontend/src/`
 
 ## Commands
@@ -18,6 +20,7 @@ Timetabler for schools
 mise owns every command. `mise tasks` lists them.
 
 ```sh
+mise run services       # Postgres and a mailbox in Docker, for development and tests
 mise run test           # cargo nextest, doctests, vitest
 mise run lint           # cargo fmt --check, clippy, cargo deny, cargo machete, biome check, tsc --noEmit
 mise run fmt            # cargo fmt, biome format

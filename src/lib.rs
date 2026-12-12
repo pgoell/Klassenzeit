@@ -1,19 +1,41 @@
 //! Timetabler for schools
 
-use std::path::Path;
+mod accounts;
+
+use std::{error::Error, path::PathBuf};
 
 use axum::{Router, http::StatusCode, routing::get};
+use sqlx::PgPool;
 use tower_http::services::{ServeDir, ServeFile};
 
-/// Serves the API under `/api` and the built frontend in `web` everywhere else.
+pub struct Config {
+    /// The folder with the built frontend.
+    pub web: PathBuf,
+    pub database: PgPool,
+    /// Where users reach the app, with no slash at the end. Links in mails start with it.
+    pub url: String,
+    /// The mail server, such as `smtp://user:password@host:587?tls=required`.
+    pub smtp: String,
+    /// The sender of every mail, such as `Klassenzeit <noreply@example.com>`.
+    pub mail_from: String,
+}
+
+/// Serves the API under `/api` and the built frontend everywhere else.
+/// Brings the tables up to date first.
 ///
 /// Any path that is no file gets `index.html`, because the page does its own routing.
-pub fn app(web: &Path) -> Router {
-    let api = Router::new()
+///
+/// # Errors
+///
+/// When a migration fails, or the mail settings do not parse.
+pub async fn app(config: &Config) -> Result<Router, Box<dyn Error>> {
+    sqlx::migrate!().run(&config.database).await?;
+    let api = accounts::routes(config)?
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
-    Router::new()
+    let index = ServeFile::new(config.web.join("index.html"));
+    Ok(Router::new()
         .nest("/api", api)
-        .nest_service("/assets", ServeDir::new(web.join("assets")))
-        .fallback_service(ServeDir::new(web).fallback(ServeFile::new(web.join("index.html"))))
+        .nest_service("/assets", ServeDir::new(config.web.join("assets")))
+        .fallback_service(ServeDir::new(&config.web).fallback(index)))
 }

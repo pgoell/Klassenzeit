@@ -1,0 +1,31 @@
+# Accounts
+
+People sign up with an email address and a password, and recover the password by mail.
+
+## Sub-features
+
+- `sign-up` mails a link that lets its owner choose a password, then logs them in.
+- `recover` does the same for an address that has an account, and ends its old password and sessions.
+- `log-in`, `log-out`.
+- `limits` stop guessing and mail floods with 429, and with 503 when the day's mails are used up.
+
+## How to get to it (user POV)
+
+- Open the home page and follow "Sign up" or "Log in". "Forgot your password?" is on the login page.
+
+## Driving it with drive.ts
+
+Preconditions: none. Each run uses a new address and reads its mails from the mailbox's API.
+
+- **Sign up.** Enter an address at `/signup`, open the mailed link, try a short password (refused), then a long one. The home page says `Logged in as <address>`, also after a reload.
+- **Log out.** Click "Log out". The home page shows the two links again.
+- **Recover.** Enter the address at `/forgot`, open the new link, choose another password.
+- **Used link.** Open the first link again. It is refused.
+- **Log in.** The old password is refused, the new one works.
+- **Guessing.** 20 wrong passwords get 401, the next one 429.
+
+## Gotchas
+
+- Links live for an hour and work once. A new password ends every other link to the address.
+- `/forgot` answers the same for an address without an account, but sends no mail.
+- One address gets 3 links an hour. Without a proxy in front all clients share one limit of 10 links.

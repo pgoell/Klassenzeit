@@ -5,10 +5,9 @@ before it reads the diff. Keep it short: every line costs a review.
 
 ## What counts as a failure here
 
-<!-- Fill this in for klassenzeit: the few ways a change can do real
-harm here, one line each. For example: data lost or garbled, dev touching
-prod, a doc that says something the code no longer does, a migration that
-cannot go back. -->
+- A person gets into an account that is not theirs, or is locked out of their own.
+- The app mails people who did not ask for it, or so many that the provider blocks us.
+- A migration loses data, or the version before it cannot run on the new tables: a failed deploy goes back to that version.
 
 ## Checks by trigger
 
@@ -25,8 +24,13 @@ Delete a row that no longer fires. For example:
 
 ## Security model
 
-<!-- Who may reach what, where secrets live, and what the project accepts.
-The security review reads this section first. -->
+- Anyone may open the site and sign up. An account exists only after its owner opened a mailed link.
+- No answer, status or delay may say whether an address has an account.
+- A route that sends a mail or checks a password must count against a limit in `src/accounts.rs` before it does the work.
+- The app trusts `X-Real-Ip`: only Caddy can reach it, and Caddy overwrites the header.
+- Link and session tokens are stored as SHA-256 hashes, passwords as argon2id. None of them may be logged.
+- The session cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and routes that change something take JSON only. That is the whole defence against cross-site requests, so a `GET` must change nothing.
+- The database URL and the mail key live in env files on the server, never in the repo. `compose.yaml` and `mise.toml` hold development values only.
 
 ## Design
 

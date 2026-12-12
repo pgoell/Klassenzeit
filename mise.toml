@@ -11,6 +11,19 @@ lefthook  = "latest"
 cocogitto = "latest"
 jq        = "latest"
 
+# Development only: the services of compose.yaml. Production sets its own.
+[env]
+DATABASE_URL          = "postgres://postgres:postgres@127.0.0.1:55433/postgres"
+KLASSENZEIT_ADDR      = "127.0.0.1:3000"
+KLASSENZEIT_WEB       = "frontend/dist"
+KLASSENZEIT_URL       = "http://127.0.0.1:3000"
+KLASSENZEIT_SMTP      = "smtp://127.0.0.1:51025"
+KLASSENZEIT_MAIL_FROM = "Klassenzeit <noreply@klassenzeit.localhost>"
+
+[tasks.services]
+description = "Start the dev database and the mailbox at http://127.0.0.1:58025"
+run = "docker compose up --detach --wait --quiet-pull"
+
 [tasks.install]
 description = "Install git hooks and dependencies"
 run = [
@@ -22,6 +35,7 @@ run = [
 # nextest runs no doctests, so `cargo test --doc` does.
 [tasks.test]
 description = "Run tests"
+depends = ["services"]
 run = [
   "cargo nextest run",
   "cargo test --doc",
@@ -48,7 +62,7 @@ run = [
 
 [tasks.serve]
 description = "Build the frontend and serve the app on http://127.0.0.1:3000"
-depends = ["fe:build"]
+depends = ["services", "fe:build"]
 run = "cargo run"
 
 [tasks."fe:dev"]
