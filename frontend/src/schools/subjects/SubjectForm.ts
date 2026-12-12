@@ -30,6 +30,9 @@ export const SubjectFormMessage = UiSchema.TaggedEnum({
 });
 
 export const SubjectFormEvents = UiSchema.TaggedEnum({
+  /** The server has something to answer, so the form has to stay until `Settled`. */
+  StartedSaving: {},
+  Settled: {},
   Saved: {},
   Cancelled: {},
   RequestedRemove: {},
@@ -69,7 +72,10 @@ export const SubjectFormNoDeps = Html.component({
   props: Schema.Struct({ school: Schema.Number, subject: Schema.NullOr(Subject) }),
   model: Schema.Struct({
     form: SubjectValidation.State,
-    renaming: Schema.Boolean,
+    /** How many names the server has not answered yet. */
+    saving: Schema.Number,
+    /** Close as soon as it has, unless it refuses one. */
+    closing: Schema.Boolean,
     refused: Schema.Array(Schema.Struct({ name: Schema.String, reason: Schema.String })),
   }),
   message: SubjectFormMessage,
@@ -77,39 +83,63 @@ export const SubjectFormNoDeps = Html.component({
   restore: false,
 }).make({
   init: ($) =>
-    $.set({ form: formOf($.props.subject?.name ?? ""), renaming: false, refused: [] }).run(
-      HtmlCommand.Focus.make({ ref: NameInput }).pipe(Command.asNoop),
-    ),
+    $.set({
+      form: formOf($.props.subject?.name ?? ""),
+      saving: 0,
+      closing: false,
+      refused: [],
+    }).run(HtmlCommand.Focus.make({ ref: NameInput }).pipe(Command.asNoop)),
   update: {
     UpdatedName: ($, { value }) =>
       $.evolve({ form: (form) => SubjectValidation.change(form, "name", value) }),
     SubmittedForm: ($) => {
       const { subject, school } = $.props;
-      if ($.model.renaming) return $.model;
+      const { saving } = $.model;
+      if (subject !== null && saving > 0) return $.model;
       const form = SubjectValidation.submit(tryAgain($.model.form));
       return Option.match(SubjectValidation.validate(form).value, {
         onNone: () => $.evolve({ form }),
         onSome: (valid) => {
           const name = valid.name.trim();
-          return $.set({
+          return $.evolve({
             form: subject === null ? formOf("") : form,
-            renaming: subject !== null,
-            refused: $.model.refused.filter((one) => one.name !== name),
-          }).run(SaveSubject.make({ school, subject: subject?.id ?? null, name }));
+            saving: saving + 1,
+            refused: (refused) => refused.filter((one) => one.name !== name),
+          })
+            .emit(SubjectFormEvents.StartedSaving())
+            .run(SaveSubject.make({ school, subject: subject?.id ?? null, name }));
         },
       });
     },
-    ClickedCancel: ($) => $.emit(SubjectFormEvents.Cancelled()),
+    ClickedCancel: ($) =>
+      $.model.saving > 0 ? $.evolve({ closing: true }) : $.emit(SubjectFormEvents.Cancelled()),
     ClickedRemove: ($) => $.emit(SubjectFormEvents.RequestedRemove()),
-    SucceededSaveSubject: ($) => $.emit(SubjectFormEvents.Saved()),
+    SucceededSaveSubject: ($) => {
+      const saving = $.model.saving - 1;
+      const step = $.evolve({ saving }).emit(SubjectFormEvents.Saved());
+      if (saving > 0) return step;
+      const settled = step.emit(SubjectFormEvents.Settled());
+      return $.model.closing ? settled.emit(SubjectFormEvents.Cancelled()) : settled;
+    },
     FailedSaveSubject: ($, { name, reason }) => {
+      const saving = $.model.saving - 1;
       const typed = $.model.form.values.name.trim();
-      return typed === "" || typed === name
-        ? $.evolve({
-            renaming: false,
-            form: SubjectValidation.reject(formOf(name), { name: [reason] }),
-          })
-        : $.evolve({ renaming: false, refused: (refused) => [...refused, { name, reason }] });
+      const step =
+        typed === "" || typed === name
+          ? $.evolve({
+              saving,
+              closing: false,
+              form: SubjectValidation.reject(formOf(name), { name: [reason] }),
+            })
+          : $.evolve({
+              saving,
+              closing: false,
+              refused: (refused) => [
+                ...refused.filter((one) => one.name !== name),
+                { name, reason },
+              ],
+            });
+      return saving > 0 ? step : step.emit(SubjectFormEvents.Settled());
     },
   },
   view: (h, model) => {

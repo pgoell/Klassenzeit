@@ -64,17 +64,20 @@ describe("SchoolForm", () => {
         .expect(name)
         .toHaveValue("Lindenschule")
         .type(name, "Bergschule")
+        .click(HtmlLocator.role("button", { name: "Abbrechen" }))
+        .emitted(SchoolFormEvents.Cancelled())
         .click(HtmlLocator.role("button", { name: "Speichern" }))
+        .expect(HtmlLocator.role("button", { name: "Abbrechen" }))
+        .toBeDisabled()
         .expectExact(SaveSchool);
       assert.deepStrictEqual(s.pending[0]?.command.args, {
         school: 1,
         name: "Bergschule",
         state: "HE",
       });
-      s.resolve(SaveSchool, SchoolFormMessage.SucceededSaveSchool())
-        .emitted(SchoolFormEvents.Saved())
-        .click(HtmlLocator.role("button", { name: "Abbrechen" }))
-        .emitted(SchoolFormEvents.Cancelled());
+      s.resolve(SaveSchool, SchoolFormMessage.SucceededSaveSchool()).emitted(
+        SchoolFormEvents.Saved(),
+      );
     }),
   );
 

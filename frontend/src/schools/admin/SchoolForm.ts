@@ -126,6 +126,7 @@ export const SchoolFormNoDeps = Html.component({
           h.button
             .class("button quiet")
             .attr("type", "button")
+            .disabled(model.sending)
             .on("click", SchoolFormMessage.ClickedCancel())
             .children("Abbrechen"),
           h.button
