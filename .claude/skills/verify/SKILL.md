@@ -36,6 +36,7 @@ It builds and starts the server from this checkout, checks the page title and th
 The flows that must always work are the functions `http`, `accounts`, `counter` and `guessing` in `drive.ts`:
 
 - `/api/health` answers `ok`, an unknown path under `/api` answers 404, and any other path gets the page.
+- The landing page opens the dialogs to register and to log in, and Escape closes them.
 - A new address signs up with a mailed link, logs out, recovers the password with another link and logs in. A used link and the old password are refused.
 - After 20 wrong passwords from one client the next gets 429.
 - The page starts at 0, and `+` and `-` move the count by one, below zero too.
@@ -48,6 +49,7 @@ Each run writes `target/verify/<time>/`, which git ignores:
 
 - `transcript.txt`: the commit and each step with the value it read
 - `counter.png`: the page after `+ + -`, so it shows 1
+- `landing.png`: what a visitor sees
 - `sign-up.png`, `wrong-password.png`: two of the forms
 - `server.log`, `server.err.log`: the server
 

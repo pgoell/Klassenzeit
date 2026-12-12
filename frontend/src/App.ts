@@ -1,9 +1,8 @@
 import { Head, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
+import { Brand } from "./pages/Brand.ts";
 import { HomePage } from "./pages/HomePage.ts";
-import { LinkPage } from "./pages/LinkPage.ts";
-import { LoginPage } from "./pages/LoginPage.ts";
 import { PasswordPage } from "./pages/PasswordPage.ts";
 import { AppRoute } from "./routes.ts";
 
@@ -24,16 +23,13 @@ export const App = Html.component({
   view: (h, { route }) =>
     h.main(
       AppRoute.match(route, {
-        Home: () => HomePage(h, {}),
-        Login: () => LoginPage(h, {}),
-        SignUp: () => LinkPage(h, { key: "register", props: { purpose: "register" } }),
-        Forgot: () => LinkPage(h, { key: "reset", props: { purpose: "reset" } }),
+        Home: () => HomePage(h, { props: { dialog: null } }),
+        Login: () => HomePage(h, { props: { dialog: "login" } }),
+        SignUp: () => HomePage(h, { props: { dialog: "register" } }),
+        Forgot: () => HomePage(h, { props: { dialog: "reset" } }),
         Password: () => PasswordPage(h, {}),
         NotFound: () =>
-          h.section(
-            h.h1("Page not found"),
-            h.p(h.a.attr("href", AppRoute.print(AppRoute.Home())).children("Klassenzeit")),
-          ),
+          h.section.class("sheet").children(Brand(h), h.h1("Diese Seite gibt es nicht")),
       }),
     ),
 });

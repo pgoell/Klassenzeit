@@ -1,18 +1,18 @@
-import { Command, Component, Head, Router, UiSchema, Validation } from "@effect/ui";
+import { Command, Component, Router, UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
-import { Accounts, SessionTag } from "../accounts/Accounts.ts";
-import { Field } from "../accounts/Field.ts";
 import { AppRoute } from "../routes.ts";
+import { Accounts, SessionTag } from "./Accounts.ts";
+import { Field } from "./Field.ts";
 
 const Secret = Schema.Redacted(Schema.String);
 
 const LoginValidation = Validation.make({
-  email: { required: "Please enter your email address.", rules: [] },
-  password: { value: Secret, required: "Please enter your password.", rules: [] },
+  email: { required: "Bitte geben Sie Ihre E-Mail-Adresse ein.", rules: [] },
+  password: { value: Secret, required: "Bitte geben Sie Ihr Passwort ein.", rules: [] },
 });
 
-export const LoginPageMessage = UiSchema.TaggedEnum({
+export const LoginFormMessage = UiSchema.TaggedEnum({
   UpdatedEmail: { value: Schema.String },
   UpdatedPassword: { value: Secret },
   SubmittedForm: {},
@@ -22,7 +22,7 @@ export const LoginPageMessage = UiSchema.TaggedEnum({
 
 export class LogIn extends Command.Service<LogIn>()("accounts/LogIn", {
   args: { email: Schema.String, password: Secret },
-  success: LoginPageMessage,
+  success: LoginFormMessage,
   invalidates: () => [SessionTag],
 }) {
   static readonly layer = this.toLayer(
@@ -31,18 +31,18 @@ export class LogIn extends Command.Service<LogIn>()("accounts/LogIn", {
       return ({ email, password }) =>
         accounts.logIn(email, password).pipe(
           Effect.match({
-            onSuccess: () => LoginPageMessage.SucceededLogIn(),
-            onFailure: ({ reason }) => LoginPageMessage.FailedLogIn({ reason }),
+            onSuccess: () => LoginFormMessage.SucceededLogIn(),
+            onFailure: ({ reason }) => LoginFormMessage.FailedLogIn({ reason }),
           }),
         );
     }),
   );
 }
 
-export const LoginPageNoDeps = Html.component({
-  name: "LoginPage",
+export const LoginFormNoDeps = Html.component({
+  name: "LoginForm",
   model: Schema.Struct({ form: LoginValidation.State, sending: Schema.Boolean }),
-  message: LoginPageMessage,
+  message: LoginFormMessage,
   restore: false,
 }).make({
   init: () => ({
@@ -69,41 +69,47 @@ export const LoginPageNoDeps = Html.component({
         form: (form) => LoginValidation.reject(form, { password: [reason] }),
       }),
   },
-  head: () => [Head.title("Log in")],
   view: (h, model) => {
     const { email, password } = LoginValidation.validate(model.form).fields;
     return h.section(
-      h.h1("Log in"),
       h.form
         .attr("novalidate", "")
-        .on("submit", LoginPageMessage.SubmittedForm())
+        .on("submit", LoginFormMessage.SubmittedForm())
         .children(
           Field(h, {
-            label: "Email",
+            label: "E-Mail-Adresse",
             type: "email",
             autocomplete: "username",
             field: email,
             value: email.value,
             disabled: model.sending,
-            onInput: (value) => LoginPageMessage.UpdatedEmail({ value }),
+            onInput: (value) => LoginFormMessage.UpdatedEmail({ value }),
           }),
           Field(h, {
-            label: "Password",
+            label: "Passwort",
             type: "password",
             autocomplete: "current-password",
             field: password,
             value: Redacted.value(password.value),
             disabled: model.sending,
-            onInput: (value) => LoginPageMessage.UpdatedPassword({ value: Redacted.make(value) }),
+            onInput: (value) => LoginFormMessage.UpdatedPassword({ value: Redacted.make(value) }),
           }),
-          h.button.attr("type", "submit").disabled(model.sending).children("Log in"),
+          h.button
+            .class("button")
+            .attr("type", "submit")
+            .disabled(model.sending)
+            .children("Anmelden"),
         ),
-      h.p(h.a.attr("href", AppRoute.print(AppRoute.Forgot())).children("Forgot your password?")),
-      h.p(h.a.attr("href", AppRoute.print(AppRoute.SignUp())).children("Sign up")),
+      h.p
+        .class("aside")
+        .children(
+          h.a.attr("href", AppRoute.print(AppRoute.Forgot())).children("Passwort vergessen?"),
+          h.a.attr("href", AppRoute.print(AppRoute.SignUp())).children("Konto anlegen"),
+        ),
     );
   },
 });
 
-export const LoginPage = LoginPageNoDeps.pipe(
+export const LoginForm = LoginFormNoDeps.pipe(
   Component.provide(LogIn.layer.pipe(Layer.provide(Accounts.layerHttp))),
 );

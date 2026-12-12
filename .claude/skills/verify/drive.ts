@@ -93,51 +93,60 @@ async function accounts(view: Bun.WebView) {
   const email = `ada-${Date.now()}@example.com`;
   const open = (path: string) => view.navigate(new URL(path, url).href);
 
+  await picture("landing.png");
+  await view.click(".hero .button");
+  await shows(".popup h2", "Registrieren");
+  await view.click(".popup .aside a");
+  await shows(".popup h2", "Anmelden");
+  await view.press("Escape");
+  await until("Escape closes the dialog", async () => (await view.evaluate<boolean>("!document.querySelector('.popup') && location.pathname === '/'")) || undefined);
+  note("ok    Escape closes the dialog and leaves the start page");
+
   await open("/signup");
   await fill("email", email);
   await picture("sign-up.png");
   await submit();
-  await shows("[role=status]", `We sent a link to ${email}`);
+  await shows("[role=status]", `Wir haben einen Link an ${email} geschickt`);
   const link = await mailedLink(email, "Finish signing up");
   await view.navigate(link);
   await fill("password", "too short");
   await submit();
-  await shows("[role=alert]", "at least 12 characters");
+  await shows("[role=alert]", "mindestens 12 Zeichen");
   await fill("password", "correct horse battery");
   await submit();
-  await shows("#app", `Logged in as ${email}`);
+  await shows(".who", email);
   await view.navigate(url);
-  await shows("#app", `Logged in as ${email}`);
+  await shows(".who", email);
   await counter(view);
 
-  await view.click("section > div > button");
-  await shows("#app", "Log in");
+  await view.click("header button");
+  await shows("header .button", "Anmelden");
 
   await open("/forgot");
   await fill("email", email);
   await submit();
-  await shows("[role=status]", `If ${email} has an account`);
+  await shows("[role=status]", `Wenn es zu ${email} ein Konto gibt`);
   await view.navigate(await mailedLink(email, "Choose a new password"));
   await fill("password", "staple battery horse");
   await submit();
-  await shows("#app", `Logged in as ${email}`);
-  await view.click("section > div > button");
-  await shows("#app", "Log in");
+  await shows(".who", email);
+  await view.click("header button");
+  await shows("header .button", "Anmelden");
 
   await view.navigate(link);
   await fill("password", "correct horse battery");
   await submit();
-  await shows("[role=alert]", "This link was used already");
+  await shows("[role=alert]", "Dieser Link wurde schon benutzt");
 
   await open("/login");
   await fill("email", email);
   await fill("password", "correct horse battery");
   await submit();
-  await shows("[role=alert]", "The email address or the password is wrong.");
+  await shows("[role=alert]", "Die E-Mail-Adresse oder das Passwort ist falsch.");
   await picture("wrong-password.png");
   await fill("password", "staple battery horse");
   await submit();
-  await shows("#app", `Logged in as ${email}`);
+  await shows(".who", email);
 }
 
 async function guessing() {

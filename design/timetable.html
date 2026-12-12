@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Stundenplan 7b</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&amp;display=swap">
+<style>
+body{margin:0}
+.app{
+  --ground:#ffffff;
+  --rail:#f7f7f5;
+  --surface:#f1f1ed;
+  --line:#e4e4df;
+  --line-strong:#c9c9c2;
+  --ink:#14171a;
+  --ink-2:#2c3238;
+  --muted:#565d66;
+  --alarm:#14171a;
+  --place:#1c68b5;
+  --place-hover:#15558f;
+  --place-tint:#e4f0fd;
+  --serif:"Newsreader",Georgia,serif;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.35;
+  color:var(--ink);
+  background:var(--ground);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.app *,.app *::before,.app *::after{box-sizing:border-box}
+.app h1,.app h2,.app h3,.app p,.app ol,.app ul{margin:0;padding:0}
+.app ol,.app ul{list-style:none}
+.app button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
+.app a{color:inherit}
+.app :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ic{flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Top bar */
+.bar{display:flex;align-items:center;gap:28px;min-height:56px;padding:0 28px}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700;letter-spacing:-0.02em;text-decoration:none;color:var(--ink)}
+.nav{display:flex;gap:4px;align-self:stretch}
+.nav a{display:flex;align-items:center;padding:0 10px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current="page"]{color:var(--ink);font-weight:600}
+.nav a:focus-visible{outline-offset:-3px}
+.plan{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);white-space:nowrap}
+.draft{border-radius:2px;padding:3px 8px;color:var(--ink-2);font-size:12px;font-weight:500;background:var(--surface)}
+
+/* Subheader */
+.head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;min-height:64px;padding:8px 28px 12px}
+.who{display:flex;align-items:center;gap:6px}
+.who h1{font-family:var(--serif);font-size:38px;line-height:1;font-weight:500;letter-spacing:-0.025em;white-space:nowrap}
+.app .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:2px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap}
+.app .btn:hover{background:#e6e6e0}
+.app .btn.quiet{background:none;color:var(--ink-2)}
+.app .btn.quiet:hover{background:var(--surface);color:var(--ink)}
+.app .btn.primary{background:var(--ink);color:#ffffff;font-weight:600}
+.app .btn.primary:hover{background:#2b3036}
+.app .btn.place-btn{width:100%;background:var(--place);color:#ffffff;font-weight:600}
+.app .btn.place-btn:hover{background:var(--place-hover)}
+.app .btn.fix-btn{width:100%}
+.app .switch{display:grid;place-items:center;width:36px;height:36px;border-radius:2px}
+.app .switch:hover{background:var(--surface)}
+
+.views{display:flex;padding:3px;border-radius:2px;background:var(--surface)}
+.app .views button{height:28px;padding:0 12px;border-radius:1px;color:var(--muted);font-size:13px;font-weight:500;text-align:center}
+.app .views button:hover{color:var(--ink)}
+.app .views button[aria-pressed="true"]{background:var(--ground);color:var(--ink);font-weight:600}
+.acts{display:flex;gap:8px;margin-left:auto}
+
+/* Main workspace */
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 316px;grid-template-rows:auto 1fr;grid-template-areas:"week prog" "week side"}
+
+/* Week grid (ref-E anatomy on light ground) */
+.week{grid-area:week;padding:8px 28px 24px 28px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}
+.jump-days{display:none}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.day h3{height:32px;display:flex;align-items:center;padding-left:2px;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:-0.01em}
+.axis{padding-top:32px}
+.day ol,.axis{display:grid;grid-template-rows:86px 6px 86px 24px 86px 6px 86px 24px 86px 6px 86px 24px 86px;align-content:start}
+.p1{grid-row:1}.p2{grid-row:3}.p3{grid-row:5}.p4{grid-row:7}.p5{grid-row:9}.p6{grid-row:11}.p7{grid-row:13}
+.b2{grid-row:4}.b4{grid-row:8}.b6{grid-row:12}
+.p1.dbl{grid-row:1/span 3}.p3.dbl{grid-row:5/span 3}.p5.dbl{grid-row:9/span 3}
+
+.hour{display:flex;align-items:flex-start;gap:9px;padding-top:6px}
+.hour b{font-family:var(--serif);font-size:23px;line-height:0.95;font-weight:500;width:14px;color:var(--ink);text-align:right}
+.hour span{font-size:12px;line-height:1.35;color:var(--muted)}
+.brk{align-self:center;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap}
+
+.day li{position:relative;min-width:0;display:grid}
+.day .when{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Lesson blocks */
+.app .lesson{min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:8px 10px 8px;border-radius:2px;background:var(--bg);color:var(--ink)}
+.app .lesson:hover{filter:brightness(0.96)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.subj{font-size:15px;line-height:1.2;font-weight:600;letter-spacing:-0.01em;color:var(--ink)}
+.note{font-size:12px;line-height:1.3;color:var(--ink-2);margin-top:2px}
+.meta{margin-top:auto;display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.25;color:var(--ink-2);white-space:nowrap}
+
+.subj,.meta>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta>:last-child,.tag{flex:none}
+
+/* Clash state */
+.app .clash{box-shadow:inset 0 0 0 2px var(--alarm)}
+.tag{display:inline-flex;align-items:center;gap:4px;margin:-8px -10px -8px 0;height:24px;align-self:flex-start;padding:0 8px;background:var(--alarm);color:#ffffff;font-size:12px;font-weight:600;white-space:nowrap}
+
+/* Free slots */
+.app .slot{position:relative;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding:8px 10px;border-radius:2px}
+.state{display:flex;align-items:center;gap:5px;font-size:13.5px;line-height:1.25;font-weight:600;white-space:nowrap}
+.why{font-size:12px;line-height:1.3;text-wrap:balance}
+
+.app .best{background:var(--place-tint);color:var(--ink);box-shadow:inset 0 0 0 2px var(--place)}
+.app .best .state{color:var(--place)}
+.app .best:hover{background:#d3e6fb}
+
+.app .may{color:var(--ink);border:1.5px dashed var(--place);padding:7px 9px}
+.app .may .state{color:var(--place)}
+.app .may .why{color:var(--muted)}
+.app .may:hover{background:var(--place-tint)}
+
+.no{color:var(--muted);background:var(--rail)}
+.no .state{font-weight:500;color:var(--muted)}
+
+/* Right inspector rail */
+.prog,.side{background:var(--ground)}
+.prog{grid-area:prog;padding:12px 28px 0 0}
+.prog-head{display:flex;align-items:baseline;gap:6px;font-size:14px;color:var(--ink-2)}
+.prog-head b{font-family:var(--serif);font-size:28px;line-height:1;font-weight:500;color:var(--ink)}
+.ticks{height:4px;margin-top:12px;background:var(--line)}
+.ticks i{display:block;width:93.75%;height:100%;background:var(--ink)}
+
+.side{grid-area:side;padding:32px 28px 24px 0;display:flex;flex-direction:column;gap:32px}
+.side section{padding:0}
+.side h2{display:flex;align-items:center;gap:7px;font-size:15px;line-height:1.3;font-weight:600;color:var(--ink)}
+.count-badge{font-weight:500;color:var(--muted)}
+
+.open h2{margin-bottom:12px}
+.open li+li{margin-top:10px}
+.app .chip{width:100%;display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:2px;background:var(--bg);color:var(--ink)}
+.app .chip:hover{filter:brightness(0.96)}
+.chip .info{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.app .chip.sel{padding-bottom:12px}
+.picked{font-size:12px;font-weight:600}
+.placing{border-radius:2px;box-shadow:0 0 0 2px var(--place)}
+.place{padding:12px;background:var(--rail)}
+.place p{font-size:13px;line-height:1.4;color:var(--ink)}
+.place p+p{font-size:12.5px;color:var(--muted);margin:2px 0 10px}
+
+.issue h2{color:var(--alarm)}
+.issue-box{margin-top:6px}
+.issue-when{font-size:14px;font-weight:600;color:var(--ink)}
+.issue-box p{margin:3px 0 14px;font-size:14px;line-height:1.45;color:var(--ink-2)}
+
+/* Subject palette from ref-B (Klassenrat tuned slightly for crispness on white) */
+.s-de{--bg:#ffcf5a}
+.s-ma{--bg:#8fc4fa}
+.s-en{--bg:#f9aea2}
+.s-fr{--bg:#c6b8f5}
+.s-ph{--bg:#7edadb}
+.s-bi{--bg:#9bdc8c}
+.s-ge{--bg:#deba90}
+.s-er{--bg:#ccd47c}
+.s-sp{--bg:#ffaf66}
+.s-ku{--bg:#f7a6d0}
+.s-mu{--bg:#dba9ec}
+.s-re{--bg:#b7c8d8}
+.s-kl{--bg:#e5e3dc}
+
+@media (max-width:1240px){
+  .work{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"prog" "week" "side"}
+  .prog{padding:8px 28px 16px}
+  .side{padding:8px 28px 28px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+}
+@media (max-width:960px){
+  .bar{flex-wrap:wrap;gap:0 16px;padding:0 16px}
+  .brand{min-height:48px}
+  .nav{order:3;width:100%;overflow-x:auto;gap:0}
+  .nav a{min-height:44px;padding:0 10px}
+  .nav a:first-child{padding-left:0}
+  .head{padding:12px 16px}
+  .prog{padding:14px 16px}
+  .week{display:block;padding:8px 16px 24px}
+  .axis{display:none}
+  .jump-days{display:flex;gap:6px;margin-bottom:14px}
+  .jump-days a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:2px;font-size:14px;font-weight:600;text-decoration:none;background:var(--surface);color:var(--ink)}
+  .jump-days a:hover{background:#e6e6e0}
+  .days{display:flex;flex-direction:column;gap:20px}
+  .day h3{height:auto;padding:0 0 8px;font-family:var(--serif);font-size:22px;font-weight:500}
+  .day ol{display:flex;flex-direction:column;gap:6px}
+  .day li{grid-template-columns:76px minmax(0,1fr);gap:8px}
+  .day .when{position:static;width:auto;height:auto;overflow:visible;clip-path:none;padding-top:6px;font-size:12px;line-height:1.35;color:var(--muted)}
+  .when b{display:block;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .app .lesson,.app .slot{min-height:64px}
+  .side{padding:8px 16px 28px}
+  .app .btn,.app .btn.place-btn,.app .btn.fix-btn{height:44px}
+  .app .views button{height:38px}
+  .app .switch{width:44px;height:44px}
+}
+@media (max-width:640px){
+  .plan{order:2;width:100%;margin:0;padding-bottom:10px;justify-content:space-between}
+  .who{width:100%;justify-content:space-between}
+  .who h1{font-size:34px}
+  .views,.acts{width:100%}
+  .views button{flex:1}
+  .acts{flex-wrap:wrap;margin:0}
+  .acts .btn{flex:1 1 40%}
+  .acts .btn.primary{flex-basis:100%}
+  .side{display:flex}
+}
+@media (prefers-reduced-motion:no-preference){
+  .app button,.nav a{transition:background-color 0.12s,border-color 0.12s,color 0.12s,filter 0.12s}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+  <a class="brand" href="#stundenplan"><svg class="ic" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="8" height="12" rx="2"></rect><rect x="11" y="1" width="8" height="5" rx="2" opacity=".55"></rect><rect x="11" y="8" width="8" height="11" rx="2"></rect><rect x="1" y="15" width="8" height="4" rx="2" opacity=".55"></rect></svg>Klassenzeit</a>
+  <nav class="nav" aria-label="Hauptnavigation">
+    <a href="#stundenplan" aria-current="page">Stundenplan</a>
+    <a href="#klassen">Klassen</a>
+    <a href="#lehrkraefte">Lehrkräfte</a>
+    <a href="#raeume">Räume</a>
+    <a href="#faecher">Fächer</a>
+  </nav>
+  <div class="plan">
+    <span>Schuljahr 2026/27, 1. Halbjahr</span>
+    <span class="draft">Entwurf</span>
+  </div>
+</header>
+
+<div class="head">
+  <div class="who">
+    <h1>Klasse 7b</h1>
+    <button type="button" class="switch" aria-label="Klasse wechseln"><svg class="ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"></path></svg></button>
+  </div>
+  <div class="views" role="group" aria-label="Ansicht">
+    <button type="button" aria-pressed="true">Klasse</button>
+    <button type="button" aria-pressed="false">Lehrkraft</button>
+    <button type="button" aria-pressed="false">Raum</button>
+  </div>
+  <div class="acts">
+    <button type="button" class="btn quiet"><svg class="ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3"></path><path d="M2.8 6H10a3.5 3.5 0 0 1 0 7H6.5"></path></svg>Rückgängig</button>
+    <button type="button" class="btn">Prüfen</button>
+    <button type="button" class="btn primary">Veröffentlichen</button>
+  </div>
+</div>
+
+<main class="work" id="stundenplan">
+  <section class="prog" aria-label="Fortschritt">
+    <p class="prog-head"><b>30</b><span>von 32 Stunden verplant</span></p>
+    <div class="ticks" aria-hidden="true"><i></i></div>
+  </section>
+
+  <section class="week" aria-labelledby="woche">
+    <h2 class="sr" id="woche">Woche der Klasse 7b</h2>
+    <nav class="jump-days" aria-label="Wochentage">
+      <a href="#montag" aria-label="Montag">Mo</a>
+      <a href="#dienstag" aria-label="Dienstag">Di</a>
+      <a href="#mittwoch" aria-label="Mittwoch">Mi</a>
+      <a href="#donnerstag" aria-label="Donnerstag">Do</a>
+      <a href="#freitag" aria-label="Freitag">Fr</a>
+    </nav>
+    <div class="axis" aria-hidden="true">
+      <div class="p1 hour"><b>1</b><span>08:00<br>08:45</span></div>
+      <div class="p2 hour"><b>2</b><span>08:50<br>09:35</span></div>
+      <div class="b2 brk">20 min Pause</div>
+      <div class="p3 hour"><b>3</b><span>09:55<br>10:40</span></div>
+      <div class="p4 hour"><b>4</b><span>10:45<br>11:30</span></div>
+      <div class="b4 brk">20 min Pause</div>
+      <div class="p5 hour"><b>5</b><span>11:50<br>12:35</span></div>
+      <div class="p6 hour"><b>6</b><span>12:40<br>13:25</span></div>
+      <div class="b6 brk">45 min Mittag</div>
+      <div class="p7 hour"><b>7</b><span>14:10<br>14:55</span></div>
+    </div>
+
+    <div class="days">
+      <section class="day" id="montag" aria-labelledby="h-montag">
+        <h3 id="h-montag">Montag</h3>
+        <ol>
+          <li class="p1 dbl"><span class="when"><b>1.–2. Std.</b>08:00–09:35</span><button type="button" class="lesson s-de"><span class="top"><span class="subj">Deutsch</span></span><span class="note">Doppelstunde</span><span class="meta"><span>Berger</span><span>204</span></span></button></li>
+          <li class="p3"><span class="when"><b>3. Std.</b>09:55–10:40</span><button type="button" class="lesson s-ma"><span class="top"><span class="subj">Mathe</span></span><span class="meta"><span>Yilmaz</span><span>204</span></span></button></li>
+          <li class="p4"><span class="when"><b>4. Std.</b>10:45–11:30</span><button type="button" class="lesson s-en"><span class="top"><span class="subj">Englisch</span></span><span class="meta"><span>Novak</span><span>204</span></span></button></li>
+          <li class="p5 dbl"><span class="when"><b>5.–6. Std.</b>11:50–13:25</span><button type="button" class="lesson s-bi"><span class="top"><span class="subj">Biologie</span></span><span class="note">Doppelstunde</span><span class="meta"><span>Seidel</span><span>Bio2</span></span></button></li>
+          <li class="p7"><span class="when"><b>7. Std.</b>14:10–14:55</span><button type="button" class="slot may"><span class="state"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg><span>Mathe einsetzen</span></span><span class="why">Möglich, aber Nachmittag</span></button></li>
+        </ol>
+      </section>
+
+      <section class="day" id="dienstag" aria-labelledby="h-dienstag">
+        <h3 id="h-dienstag">Dienstag</h3>
+        <ol>
+          <li class="p1"><span class="when"><b>1. Std.</b>08:00–08:45</span><button type="button" class="lesson s-en"><span class="top"><span class="subj">Englisch</span></span><span class="meta"><span>Novak</span><span>204</span></span></button></li>
+          <li class="p2"><span class="when"><b>2. Std.</b>08:50–09:35</span><button type="button" class="lesson s-fr"><span class="top"><span class="subj">Französisch</span></span><span class="meta"><span>Laurent</span><span>118</span></span></button></li>
+          <li class="p3"><span class="when"><b>3. Std.</b>09:55–10:40</span><button type="button" class="lesson s-ma"><span class="top"><span class="subj">Mathe</span></span><span class="meta"><span>Yilmaz</span><span>204</span></span></button></li>
+          <li class="p4"><span class="when"><b>4. Std.</b>10:45–11:30</span><button type="button" class="lesson s-ge"><span class="top"><span class="subj">Geschichte</span></span><span class="meta"><span>Okafor</span><span>204</span></span></button></li>
+          <li class="p5 dbl"><span class="when"><b>5.–6. Std.</b>11:50–13:25</span><button type="button" class="lesson s-sp"><span class="top"><span class="subj">Sport</span></span><span class="note">Doppelstunde</span><span class="meta"><span>Brandt</span><span>Halle A</span></span></button></li>
+          <li class="p7"><span class="when"><b>7. Std.</b>14:10–14:55</span><div class="slot no"><span class="state"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="m3.8 3.8 8.4 8.4"></path></svg><span>Nicht möglich</span></span><span class="why">Yilmaz ist nicht im Haus</span></div></li>
+        </ol>
+      </section>
+
+      <section class="day" id="mittwoch" aria-labelledby="h-mittwoch">
+        <h3 id="h-mittwoch">Mittwoch</h3>
+        <ol>
+          <li class="p1"><span class="when"><b>1. Std.</b>08:00–08:45</span><button type="button" class="lesson s-fr"><span class="top"><span class="subj">Französisch</span></span><span class="meta"><span>Laurent</span><span>118</span></span></button></li>
+          <li class="p2"><span class="when"><b>2. Std.</b>08:50–09:35</span><button type="button" class="lesson s-ma clash" aria-describedby="konflikt-text"><span class="top"><span class="subj">Mathe</span><span class="tag"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 15 14H1z"></path><path d="M8 6.2v3.6M8 11.9v.1"></path></svg>Konflikt</span></span><span class="meta"><span>Yilmaz</span><span>204</span></span></button></li>
+          <li class="p3 dbl"><span class="when"><b>3.–4. Std.</b>09:55–11:30</span><button type="button" class="lesson s-ph"><span class="top"><span class="subj">Physik</span></span><span class="note">Doppelstunde</span><span class="meta"><span>Hartmann</span><span>Ph1</span></span></button></li>
+          <li class="p5"><span class="when"><b>5. Std.</b>11:50–12:35</span><button type="button" class="lesson s-re"><span class="top"><span class="subj">Religion</span></span><span class="meta"><span>Winter</span><span>106</span></span></button></li>
+          <li class="p6"><span class="when"><b>6. Std.</b>12:40–13:25</span><button type="button" class="lesson s-de"><span class="top"><span class="subj">Deutsch</span></span><span class="meta"><span>Berger</span><span>204</span></span></button></li>
+          <li class="p7"><span class="when"><b>7. Std.</b>14:10–14:55</span><div class="slot no"><span class="state"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="m3.8 3.8 8.4 8.4"></path></svg><span>Nicht möglich</span></span><span class="why">Yilmaz unterrichtet die 10c</span></div></li>
+        </ol>
+      </section>
+
+      <section class="day" id="donnerstag" aria-labelledby="h-donnerstag">
+        <h3 id="h-donnerstag">Donnerstag</h3>
+        <ol>
+          <li class="p1"><span class="when"><b>1. Std.</b>08:00–08:45</span><button type="button" class="lesson s-de"><span class="top"><span class="subj">Deutsch</span></span><span class="meta"><span>Berger</span><span>204</span></span></button></li>
+          <li class="p2"><span class="when"><b>2. Std.</b>08:50–09:35</span><button type="button" class="lesson s-en"><span class="top"><span class="subj">Englisch</span></span><span class="meta"><span>Novak</span><span>204</span></span></button></li>
+          <li class="p3"><span class="when"><b>3. Std.</b>09:55–10:40</span><button type="button" class="lesson s-fr"><span class="top"><span class="subj">Französisch</span></span><span class="meta"><span>Laurent</span><span>118</span></span></button></li>
+          <li class="p4"><span class="when"><b>4. Std.</b>10:45–11:30</span><button type="button" class="lesson s-er"><span class="top"><span class="subj">Erdkunde</span></span><span class="meta"><span>Okafor</span><span>204</span></span></button></li>
+          <li class="p5"><span class="when"><b>5. Std.</b>11:50–12:35</span><button type="button" class="lesson s-ku"><span class="top"><span class="subj">Kunst</span></span><span class="meta"><span>Pohl</span><span>Ku1</span></span></button></li>
+          <li class="p6"><span class="when"><b>6. Std.</b>12:40–13:25</span><button type="button" class="slot best"><span class="state"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg><span>Mathe einsetzen</span></span><span class="why">Beste Wahl: Yilmaz und Raum&nbsp;204 sind frei</span></button></li>
+          <li class="p7"><span class="when"><b>7. Std.</b>14:10–14:55</span><button type="button" class="lesson s-sp"><span class="top"><span class="subj">Sport</span></span><span class="meta"><span>Brandt</span><span>Halle A</span></span></button></li>
+        </ol>
+      </section>
+
+      <section class="day" id="freitag" aria-labelledby="h-freitag">
+        <h3 id="h-freitag">Freitag</h3>
+        <ol>
+          <li class="p1"><span class="when"><b>1. Std.</b>08:00–08:45</span><button type="button" class="lesson s-kl"><span class="top"><span class="subj">Klassenrat</span></span><span class="meta"><span>Berger</span><span>204</span></span></button></li>
+          <li class="p2"><span class="when"><b>2. Std.</b>08:50–09:35</span><button type="button" class="lesson s-fr"><span class="top"><span class="subj">Französisch</span></span><span class="meta"><span>Laurent</span><span>118</span></span></button></li>
+          <li class="p3"><span class="when"><b>3. Std.</b>09:55–10:40</span><button type="button" class="lesson s-en"><span class="top"><span class="subj">Englisch</span></span><span class="meta"><span>Novak</span><span>204</span></span></button></li>
+          <li class="p4"><span class="when"><b>4. Std.</b>10:45–11:30</span><button type="button" class="lesson s-ge"><span class="top"><span class="subj">Geschichte</span></span><span class="meta"><span>Okafor</span><span>204</span></span></button></li>
+          <li class="p5"><span class="when"><b>5. Std.</b>11:50–12:35</span><button type="button" class="lesson s-re"><span class="top"><span class="subj">Religion</span></span><span class="meta"><span>Winter</span><span>106</span></span></button></li>
+          <li class="p6"><span class="when"><b>6. Std.</b>12:40–13:25</span><button type="button" class="lesson s-mu"><span class="top"><span class="subj">Musik</span></span><span class="meta"><span>Adler</span><span>Mu1</span></span></button></li>
+          <li class="p7"><span class="when"><b>7. Std.</b>14:10–14:55</span><div class="slot no"><span class="state"><svg class="ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="m3.8 3.8 8.4 8.4"></path></svg><span>Nicht möglich</span></span><span class="why">freitags kein Nachmittags&shy;unterricht</span></div></li>
+        </ol>
+      </section>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="Offene Stunden und Konflikt">
+    <section class="issue" id="konflikt" aria-labelledby="h-konflikt">
+      <h2 id="h-konflikt"><svg class="ic" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 15 14H1z"></path><path d="M8 6.2v3.6M8 11.9v.1"></path></svg>1 Konflikt</h2>
+      <div class="issue-box">
+        <div class="issue-when">Mittwoch, 2. Stunde</div>
+        <p id="konflikt-text">Yilmaz ist gleichzeitig in der 9a eingeplant (Mathe, Raum 112).</p>
+        <button type="button" class="btn fix-btn">Konflikt lösen</button>
+      </div>
+    </section>
+
+    <section class="open" id="offen" aria-labelledby="h-offen">
+      <h2 id="h-offen">Offene Stunden <span class="count-badge">2</span></h2>
+      <ul>
+        <li class="placing">
+          <button type="button" class="chip s-ma sel" aria-pressed="true">
+            <span class="top">
+              <span class="subj">Mathe</span>
+              <span class="picked">Ausgewählt</span>
+            </span>
+            <span class="info"><span>Yilmaz</span><span>1 Stunde</span></span>
+          </button>
+          <div class="place">
+            <p>Passt am besten: <strong>Donnerstag, 6. Stunde</strong></p>
+            <p>Yilmaz und Raum 204 sind frei.</p>
+            <button type="button" class="btn place-btn">Dort einsetzen</button>
+          </div>
+        </li>
+        <li>
+          <button type="button" class="chip s-ku" aria-pressed="false">
+            <span class="top"><span class="subj">Kunst</span></span>
+            <span class="info"><span>Pohl</span><span>1 Stunde</span></span>
+          </button>
+        </li>
+      </ul>
+    </section>
+
+  </aside>
+</main>
+</div>
+</body>
+</html>

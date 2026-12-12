@@ -3,8 +3,8 @@ import { describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { PasswordPageMessage, PasswordPageNoDeps, SetPassword } from "./PasswordPage.ts";
 
-const password = HtmlLocator.label("Password");
-const save = HtmlLocator.role("button", { name: "Save and log in" });
+const password = HtmlLocator.label("Passwort");
+const save = HtmlLocator.role("button", { name: "Speichern und anmelden" });
 
 describe("PasswordPage", () => {
   it.effect("refuses a short password and shows that a link is used up", () =>
@@ -13,7 +13,7 @@ describe("PasswordPage", () => {
       s.type(password, "eleven char")
         .click(save)
         .expect(HtmlLocator.role("alert"))
-        .toHaveText("Please choose a password with at least 12 characters.")
+        .toHaveText("Bitte wählen Sie ein Passwort mit mindestens 12 Zeichen.")
         .type(password, "twelve chars")
         .click(save)
         .expectExact(SetPassword)

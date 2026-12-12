@@ -11,14 +11,16 @@ People sign up with an email address and a password, and recover the password by
 
 ## How to get to it (user POV)
 
-- Open the home page and follow "Sign up" or "Log in". "Forgot your password?" is on the login page.
+- Open the landing page and click "Registrieren" or "Anmelden". Each opens a dialog. "Passwort vergessen?" is in the login dialog.
+- `/signup`, `/login` and `/forgot` open the landing page with that dialog.
 
 ## Driving it with drive.ts
 
 Preconditions: none. Each run uses a new address and reads its mails from the mailbox's API.
 
-- **Sign up.** Enter an address at `/signup`, open the mailed link, try a short password (refused), then a long one. The home page says `Logged in as <address>`, also after a reload.
-- **Log out.** Click "Log out". The home page shows the two links again.
+- **Dialogs.** Click "Registrieren", then "Zur Anmeldung" in the dialog. Escape closes it and the address is `/` again.
+- **Sign up.** Enter an address at `/signup`, open the mailed link, try a short password (refused), then a long one. The bar at the top shows the address, also after a reload.
+- **Log out.** Click "Abmelden". The landing page is back.
 - **Recover.** Enter the address at `/forgot`, open the new link, choose another password.
 - **Used link.** Open the first link again. It is refused.
 - **Log in.** The old password is refused, the new one works.

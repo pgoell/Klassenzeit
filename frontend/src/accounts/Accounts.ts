@@ -11,13 +11,13 @@ export const Purpose = Schema.Literals(["register", "reset"]);
 
 const Session = Schema.Struct({ email: Schema.String });
 
-const unexpected = "Something went wrong. Please try again in a moment.";
+const unexpected = "Das hat nicht geklappt. Bitte versuchen Sie es gleich noch einmal.";
 
 /** Accounts and the session, as the server's `/api` offers them. The session is a cookie. */
 export class Accounts extends Context.Service<
   Accounts,
   {
-    readonly session: Effect.Effect<Option.Option<typeof Session.Type>>;
+    readonly session: Effect.Effect<Option.Option<typeof Session.Type>, Refused>;
     sendLink(purpose: typeof Purpose.Type, email: string): Effect.Effect<void, Refused>;
     /** Takes the token from the address of the page, where the mailed link put it. */
     setPassword(password: Redacted.Redacted<string>): Effect.Effect<void, Refused>;
@@ -55,7 +55,7 @@ export class Accounts extends Context.Service<
                   Effect.asSome,
                 ),
           ),
-          Effect.orDie,
+          Effect.mapError(() => new Refused({ reason: unexpected })),
         ),
         sendLink: (purpose, email) =>
           send(
@@ -63,9 +63,9 @@ export class Accounts extends Context.Service<
               HttpClientRequest.bodyJsonUnsafe({ purpose, email }),
             ),
             {
-              422: "This is not a valid email address.",
-              429: "Too many mails were asked for. Please try again in an hour.",
-              503: "We cannot send more mails today. Please try again tomorrow.",
+              422: "Das ist keine gültige E-Mail-Adresse.",
+              429: "Es wurden zu viele Mails angefordert. Bitte versuchen Sie es in einer Stunde noch einmal.",
+              503: "Heute können wir keine Mails mehr verschicken. Bitte versuchen Sie es morgen noch einmal.",
             },
           ),
         setPassword: (password) =>
@@ -78,8 +78,8 @@ export class Accounts extends Context.Service<
                 }),
               ),
               {
-                410: "This link was used already or is older than an hour. Please ask for a new one.",
-                422: "Please choose a password with at least 12 characters.",
+                410: "Dieser Link wurde schon benutzt oder ist älter als eine Stunde. Bitte fordern Sie einen neuen an.",
+                422: "Bitte wählen Sie ein Passwort mit mindestens 12 Zeichen.",
               },
             ),
           ),
@@ -89,8 +89,8 @@ export class Accounts extends Context.Service<
               HttpClientRequest.bodyJsonUnsafe({ email, password: Redacted.value(password) }),
             ),
             {
-              401: "The email address or the password is wrong.",
-              429: "Too many attempts. Please wait 15 minutes, or choose a new password.",
+              401: "Die E-Mail-Adresse oder das Passwort ist falsch.",
+              429: "Zu viele Versuche. Bitte warten Sie 15 Minuten oder legen Sie ein neues Passwort fest.",
             },
           ),
         logOut: send(HttpClientRequest.delete("/session"), {}),
@@ -103,6 +103,7 @@ export const SessionTag = Query.Tag("session");
 
 export class GetSession extends Query.Service<GetSession>()("accounts/GetSession", {
   success: Schema.Option(Session),
+  error: Refused,
   staleTime: "30 seconds",
   tags: [SessionTag],
 }) {

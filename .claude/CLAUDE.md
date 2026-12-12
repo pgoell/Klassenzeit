@@ -14,6 +14,7 @@ Timetabler for schools
 - `migrations/`: the tables, applied when the server starts
 - `tests/api/`: integration tests over HTTP against a real Postgres, run by nextest
 - `frontend/`: the Effect UI app (bun, Vite); components and their tests sit side by side in `frontend/src/`
+- `design/`: wireframes of screens to build, as plain HTML pages. A new screen takes its layout, colours and type from them; the colours and fonts are set in `frontend/src/style.css`
 
 ## Commands
 
