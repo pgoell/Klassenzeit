@@ -14,7 +14,7 @@ The `klassenzeit` binary serves the page and the API on one address.
 
 ## Driving it with drive.ts
 
-Preconditions: the Rust and bun toolchains from `mise install`.
+Preconditions: the toolchains from `mise install`, and Docker.
 
 - **Health.** Fetch `/api/health`. The answer is 200 and `ok`.
 - **Unknown API route.** Fetch `/api/gone`. The answer is 404.

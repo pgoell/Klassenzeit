@@ -10,6 +10,9 @@ on:
       - .github/workflows/deploy.yml
       - Cargo.toml
       - Cargo.lock
+      - build.rs
+      - compose.yaml
+      - migrations/**
       - src/**
       - frontend/**
   workflow_dispatch:
@@ -43,7 +46,13 @@ jobs:
           --tag "$IMAGE" .
       - name: Answers the health route and serves the page
         run: |
-          docker run -d --name klassenzeit -p 127.0.0.1:3000:3000 "$IMAGE"
+          docker compose up --detach --wait --quiet-pull
+          docker run -d --name klassenzeit --network host \
+            -e DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55433/postgres \
+            -e KLASSENZEIT_URL=http://127.0.0.1:3000 \
+            -e KLASSENZEIT_SMTP=smtp://127.0.0.1:51025 \
+            -e "KLASSENZEIT_MAIL_FROM=Klassenzeit <noreply@klassenzeit.localhost>" \
+            "$IMAGE"
           if curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/api/health \
             && curl -fsS http://127.0.0.1:3000/ | grep -q '<div id="app">'; then
             exit 0

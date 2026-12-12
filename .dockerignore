@@ -1,6 +1,8 @@
 *
 !Cargo.toml
 !Cargo.lock
+!build.rs
+!migrations
 !src
 !frontend
 frontend/node_modules

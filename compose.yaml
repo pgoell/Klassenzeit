@@ -1,0 +1,19 @@
+# The database and the mailbox for development and tests. Production has its own
+# compose file in the repo server-infra.
+name: klassenzeit-dev
+
+services:
+  postgres:
+    image: postgres:17.11-alpine3.24
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports: ["127.0.0.1:55433:5432"]
+    tmpfs: /var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres -h 127.0.0.1
+      interval: 1s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.35.0
+    ports: ["127.0.0.1:51025:1025", "127.0.0.1:58025:8025"]

@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+  font:
+    1rem / 1.5 system-ui,
+    sans-serif;
+}
+
+main {
+  max-width: 24rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+[role="alert"] {
+  margin: 0.25rem 0;
+  color: light-dark(#b00020, #ff8a80);
+}
