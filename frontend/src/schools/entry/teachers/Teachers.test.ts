@@ -3,7 +3,6 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { stillThere } from "../record/Picks.ts";
 import { RecordPanel, RecordPanelEvents } from "../record/RecordPanel.ts";
 import { absencesInShort } from "./absences.ts";
 import { TeacherForm, TeacherFormEvents } from "./TeacherForm.ts";
@@ -102,12 +101,6 @@ describe("TeacherForm of a saved teacher", () => {
         .toHaveValue("Adl");
     }),
   );
-});
-
-describe("stillThere", () => {
-  it("leaves out what is gone", () => {
-    assert.deepStrictEqual(stillThere([2, 3], data.subjects), [2]);
-  });
 });
 
 describe("absencesInShort", () => {

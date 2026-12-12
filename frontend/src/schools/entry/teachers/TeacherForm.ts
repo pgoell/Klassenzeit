@@ -4,7 +4,7 @@ import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
-import { Data, Teacher } from "../SchoolData.ts";
+import { Data, Teacher, takesPlace } from "../SchoolData.ts";
 import { colourOf } from "../subjects/colour.ts";
 
 /** "13,5" as Germans write it, or nothing when it is no number of hours. */
@@ -119,9 +119,7 @@ export const TeacherForm = Html.component({
           short: valid.short,
           hours: hoursOf(valid.hours),
           subjects: stillThere(subjects, data.subjects),
-          absences: absences.filter(({ weekday, period }) =>
-            periods.some((one) => one.number === period && one.weekdays.includes(weekday)),
-          ),
+          absences: absences.filter((absence) => takesPlace(periods, absence)),
         },
       },
       onEmit: {
@@ -180,9 +178,7 @@ export const TeacherForm = Html.component({
                   const weekday = index + 1;
                   const there = !away(weekday, period);
                   const key = `${period} ${day}`;
-                  return periods.some(
-                    (one) => one.number === period && one.weekdays.includes(weekday),
-                  )
+                  return takesPlace(periods, { weekday, period })
                     ? h.button
                         .key(key)
                         .class("cell")
