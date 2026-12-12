@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+language: en-US
+early_access: false
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  collapse_walkthrough: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - master
+    ignore_usernames:
+      - "dependabot[bot]"
+  path_filters:
+    - "!**/Cargo.lock"
+    - "!**/bun.lock"
+    - "!**/dist/**"
+    - "!**/target/**"
+    - "!**/node_modules/**"
+  path_instructions:
+    - path: "**/*.rs"
+      instructions: |
+        - Follow `.claude/CLAUDE.md` and `REVIEW.md`: prefer deep modules with a small `pub` surface (`pub(crate)` or private by default), no pass-through wrappers or `utils` grab bags.
+        - Flag `#[allow(...)]` attributes in Rust code: clippy lints must be configured under `[lints]` in `Cargo.toml` with a reason instead.
+        - Keep functions below the `cognitive_complexity` limit and avoid redundant comments (`scripts/check-comments` rejects inline comments other than doc comments, `SAFETY:`, tool directives, or links to specs/issues).
+        - Do not flag formatting or lints already enforced by `mise run lint` (`rustfmt`, `clippy`, `cargo deny`, `cargo machete`).
+    - path: "frontend/src/**/*.{ts,tsx}"
+      instructions: |
+        - This frontend uses Effect UI (`@effect/ui`, preview API), Effect v4, Bun, Vite, and Vitest. Verify `@effect/ui` API usage carefully against the installed version (`frontend/node_modules/@effect/ui/AGENTS.md`).
+        - Keep components and their tests side by side in `frontend/src/`.
+        - Prefer deep modules; avoid barrel files, pass-through wrappers, and unnecessary comments (`scripts/check-comments` rejects redundant comments).
+        - Do not flag formatting or lints already enforced by `mise run lint` (`biome check`, `tsc --noEmit`).
+    - path: ".github/{workflows,actions}/**/*.{yml,yaml}"
+      instructions: |
+        - Every external `uses:` must pin a full 40-character commit SHA with a version comment (tags are refused by repo policy), and action owners must be listed in `.github/selected-actions.json`.
+        - Verify least-privilege `permissions:` and safe handling of untrusted PR inputs.
+    - path: "scripts/**"
+      instructions: |
+        - Check shell scripts for `set -euo pipefail`, proper variable quoting, safe temp-file cleanup, and edge cases with special filenames.
+  tools:
+    # Disabled to avoid version-mismatch noise and duplicating `mise run lint` in CI.
+    biome:
+      enabled: false
+    clippy:
+      enabled: false
+    eslint:
+      enabled: false
+    # Enabled for checks CI does not already run.
+    actionlint:
+      enabled: true
+    gitleaks:
+      enabled: true
+    github-checks:
+      enabled: true
+    ruff:
+      enabled: true
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: true
+    zizmor:
+      enabled: true
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "REVIEW.md"
+      - ".claude/CLAUDE.md"
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
+
+chat:
+  auto_reply: true
