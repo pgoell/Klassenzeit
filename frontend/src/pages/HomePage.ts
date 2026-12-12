@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Dialog } from "@effect/ui-kit";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Accounts, GetSession, SessionTag } from "../accounts/Accounts.ts";
+import { Accounts, GetSession, Purpose, SessionTag } from "../accounts/Accounts.ts";
 import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
 import { Counter } from "../counter/Counter.ts";
@@ -36,7 +36,9 @@ export class LogOut extends Command.Service<LogOut>()("accounts/LogOut", {
   );
 }
 
-const titles = {
+const DialogKind = Schema.Literals(["login", ...Purpose.literals]);
+
+const titles: Readonly<Record<typeof DialogKind.Type, string>> = {
   login: "Anmelden",
   register: "Registrieren",
   reset: "Passwort vergessen?",
@@ -45,9 +47,7 @@ const titles = {
 /** The start page. Its address says which dialog is open, so a link can open one. */
 export const HomePageNoDeps = Html.component({
   name: "HomePage",
-  props: Schema.Struct({
-    dialog: Schema.NullOr(Schema.Literals(["login", "register", "reset"])),
-  }),
+  props: Schema.Struct({ dialog: Schema.NullOr(DialogKind) }),
   model: Schema.Struct({ error: Schema.String }),
   message: HomePageMessage,
   queries: { session: { query: GetSession, args: () => ({}) } },
