@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AppRoute } from "../routes.ts";
+import { FeedbackButton } from "./feedback/FeedbackButton.ts";
 import { GetSchools, Schools } from "./Schools.ts";
 import { SubjectList } from "./subjects/SubjectList.ts";
 
@@ -43,7 +44,7 @@ export const SchoolPage = SchoolPageNoDeps.pipe(
   Component.provide(GetSchools.layer.pipe(Layer.provide(Schools.layerHttp))),
 );
 
-/** What the bar at the top holds for a school: the way to its lists, and its name. */
+/** What the bar at the top holds for a school: the way to its lists, its name and feedback. */
 export const SchoolBarNoDeps = Html.component({
   name: "SchoolBar",
   props: Schema.Struct({ email: Schema.String, id: Schema.Number }),
@@ -73,6 +74,7 @@ export const SchoolBarNoDeps = Html.component({
           .children("Fächer"),
       ),
       h.span.class("place").children(school.name),
+      FeedbackButton(h, { props: { school: id } }),
     );
   },
 });

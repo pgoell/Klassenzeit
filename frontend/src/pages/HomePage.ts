@@ -6,13 +6,11 @@ import { Accounts, GetSession, Purpose, SessionTag } from "../accounts/Accounts.
 import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
 import { AppRoute } from "../routes.ts";
-import { Overview } from "../schools/overview/Overview.ts";
-import { SchoolBar, SchoolPage } from "../schools/SchoolPage.ts";
-import { Avatar } from "./frame/Avatar.ts";
 import { Brand } from "./frame/Brand.ts";
 import { Popup } from "./frame/Popup.ts";
 import { Landing } from "./Landing.ts";
 import { LegalLinks } from "./legal/LegalLinks.ts";
+import { SignedIn } from "./SignedIn.ts";
 
 export const HomePageMessage = UiSchema.TaggedEnum({
   RequestedCloseDialog: {},
@@ -59,7 +57,7 @@ const userOf = (session: AsyncResult.AsyncResult<typeof GetSession.success.Type,
   Option.getOrNull(Option.flatten(AsyncResult.value(session)));
 
 /**
- * The start page, or the page of a school. The address says which, and which dialog is open,
+ * The start page, the page of a school or the feedback for the admin. The address says which, and which dialog is open,
  * so a link can open one.
  */
 export const HomePageNoDeps = Html.component({
@@ -67,6 +65,7 @@ export const HomePageNoDeps = Html.component({
   props: Schema.Struct({
     dialog: Schema.NullOr(DialogKind),
     school: Schema.optionalKey(Schema.Number),
+    feedback: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Struct({ error: Schema.String }),
   message: HomePageMessage,
@@ -92,7 +91,7 @@ export const HomePageNoDeps = Html.component({
     Head.title(props.dialog === null ? "Klassenzeit" : `${titles[props.dialog]} · Klassenzeit`),
   ],
   view: (h, model) => {
-    const { dialog, school } = h.props;
+    const { dialog, school, feedback = false } = h.props;
     const { session } = h.queries;
     const user = userOf(session);
     const loading = AsyncResult.isInitial(session);
@@ -103,30 +102,13 @@ export const HomePageNoDeps = Html.component({
       loading
         ? h.header.class("bar").children(Brand(h))
         : user !== null
-          ? h.div.class("app").children(
-              h.header.class("bar").children(
-                Brand(h),
-                school !== undefined &&
-                  SchoolBar(h, {
-                    key: `${school} ${user.email}`,
-                    props: { email: user.email, id: school },
-                  }),
-                Avatar(h, user.email),
-                h.button
-                  .class("button quiet")
-                  .on("click", HomePageMessage.ClickedLogOut())
-                  .children("Abmelden"),
-              ),
-              h.section.class("start").children(
-                model.error !== "" && h.p.attr("role", "alert").children(model.error),
-                school === undefined
-                  ? Overview(h, { key: user.email, props: { email: user.email } })
-                  : SchoolPage(h, {
-                      key: `${school} ${user.email}`,
-                      props: { email: user.email, id: school },
-                    }),
-              ),
-            )
+          ? SignedIn(h, {
+              email: user.email,
+              school,
+              feedback,
+              error: model.error,
+              onLogOut: HomePageMessage.ClickedLogOut(),
+            })
           : Landing(h),
       kind !== null &&
         Popup(h, {
