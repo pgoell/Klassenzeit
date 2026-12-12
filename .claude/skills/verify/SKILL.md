@@ -7,7 +7,7 @@ description: Run a change in the real klassenzeit and keep evidence that it work
 
 Passing tests are not this. To verify is to run what you changed the way its user will, and to keep what you saw.
 
-The app today is an HTTP server with accounts: people sign up with a mailed link, log in, recover their password, and see their school. The admin creates schools and says who plans for them. `features/README.md` lists what a user can reach and how to drive it.
+The app today is an HTTP server with accounts: people sign up with a mailed link, log in, recover their password, and see their school and keep its subjects. The admin creates schools and says who plans for them. `features/README.md` lists what a user can reach and how to drive it.
 
 ## Launch
 
@@ -33,7 +33,7 @@ It builds and starts the server from this checkout, checks the page title and th
 
 ## Drive
 
-The flows that must always work are the functions `http`, `accounts`, `schools`, `legal` and `guessing` in `drive.ts`:
+The flows that must always work are the functions `http`, `accounts`, `schools`, `subjects`, `legal` and `guessing` in `drive.ts`:
 
 - `/api/health` answers `ok`, an unknown path under `/api` answers 404, and any other path gets the page.
 - The landing page opens the dialogs to register and to log in, and Escape closes them.
@@ -41,6 +41,7 @@ The flows that must always work are the functions `http`, `accounts`, `schools`,
 - Every page and every dialog links to the Impressum and the privacy notice, which open without a login.
 - After 20 wrong passwords from one client the next gets 429.
 - The admin creates a school and adds a planner, who then sees it. An account without a school is told so.
+- The admin and the planner each open the school and add, rename and delete a subject. Someone else who opens its address does not see it.
 
 When a change adds or alters something a user can reach, add its flow to `drive.ts` as a function that clicks and reads the page the way the user does, and its file to `features/`. Wait with `until` for the state you expect, never with a fixed sleep. Do not import the app's modules or set its model: that is what the tests in `frontend/src/` do.
 
@@ -50,6 +51,7 @@ Each run writes `target/verify/<time>/`, which git ignores:
 
 - `transcript.txt`: the commit and each step with the value it read
 - `admin.png`, `planner.png`, `no-school.png`: the start page for each of them, and with `-phone` at the width of a phone
+- `subjects-*.png`, `rename-*.png`: the page of a school with its subjects, for the admin and the planner
 - `landing.png`: what a visitor sees
 - `sign-up.png`, `wrong-password.png`: two of the forms
 - `forgot-logged-in.png`: the dialog of `/forgot` over the page of a logged-in person

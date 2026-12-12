@@ -35,6 +35,7 @@ export const App = Html.component({
         Login: () => HomePage(h, { props: { dialog: "login" } }),
         SignUp: () => HomePage(h, { props: { dialog: "register" } }),
         Forgot: () => HomePage(h, { props: { dialog: "reset" } }),
+        School: ({ params }) => HomePage(h, { props: { dialog: null, school: params.id } }),
         Password: () => PasswordPage(h, {}),
         Impressum: () => ImpressumPage(h),
         Datenschutz: () => DatenschutzPage(h),

@@ -6,7 +6,7 @@ The start page of people who are logged in shows their school. The admin sees al
 
 - `create-school` takes a name and a state.
 - `planners` adds an account by its address, or removes it.
-- `own-school` shows planners their schools and nothing to change.
+- `own-school` shows planners their schools. The name leads to the [page of the school](./subjects.md).
 - `no-school` tells everyone else that their account belongs to no school.
 
 ## How to get to it (user POV)
