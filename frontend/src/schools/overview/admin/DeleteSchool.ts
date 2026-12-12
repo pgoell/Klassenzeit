@@ -77,7 +77,7 @@ export const DeleteSchoolNoDeps = Html.component({
             h.p
               .id("confirm-delete")
               .children(
-                `${h.props.school.name} mit allen Fächern löschen? Das lässt sich nicht rückgängig machen.`,
+                `${h.props.school.name} mit allem löschen, was dort eingetragen ist? Das lässt sich nicht rückgängig machen.`,
               ),
             error !== "" && h.p.attr("role", "alert").children(error),
             h.div.class("end").children(
