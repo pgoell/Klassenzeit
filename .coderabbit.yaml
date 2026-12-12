@@ -25,25 +25,16 @@ reviews:
     - "!**/target/**"
     - "!**/node_modules/**"
   path_instructions:
-    - path: "**/*.rs"
-      instructions: |
-        - Follow `.claude/CLAUDE.md` and `REVIEW.md`: prefer deep modules with a small `pub` surface (`pub(crate)` or private by default), no pass-through wrappers or `utils` grab bags.
-        - Flag `#[allow(...)]` attributes in Rust code: clippy lints must be configured under `[lints]` in `Cargo.toml` with a reason instead.
-        - Keep functions below the `cognitive_complexity` limit and avoid redundant comments (`scripts/check-comments` rejects inline comments other than doc comments, `SAFETY:`, tool directives, or links to specs/issues).
-        - Do not flag formatting or lints already enforced by `mise run lint` (`rustfmt`, `clippy`, `cargo deny`, `cargo machete`).
     - path: "frontend/src/**/*.{ts,tsx}"
       instructions: |
-        - This frontend uses Effect UI (`@effect/ui`, preview API), Effect v4, Bun, Vite, and Vitest. Verify `@effect/ui` API usage carefully against the installed version (`frontend/node_modules/@effect/ui/AGENTS.md`).
-        - Keep components and their tests side by side in `frontend/src/`.
-        - Prefer deep modules; avoid barrel files, pass-through wrappers, and unnecessary comments (`scripts/check-comments` rejects redundant comments).
-        - Do not flag formatting or lints already enforced by `mise run lint` (`biome check`, `tsc --noEmit`).
+        - `@effect/ui` is a preview whose API changes. Check its use against the version pinned in `frontend/package.json`, not against what you remember of it.
     - path: ".github/{workflows,actions}/**/*.{yml,yaml}"
       instructions: |
-        - Every external `uses:` must pin a full 40-character commit SHA with a version comment (tags are refused by repo policy), and action owners must be listed in `.github/selected-actions.json`.
         - Verify least-privilege `permissions:` and safe handling of untrusted PR inputs.
     - path: "scripts/**"
       instructions: |
-        - Check shell scripts for `set -euo pipefail`, proper variable quoting, safe temp-file cleanup, and edge cases with special filenames.
+        - In scripts with a `bash` shebang, check for `set -euo pipefail`. Do not ask for it in `sh` or Python scripts.
+        - In shell scripts, check for proper variable quoting, safe temp-file cleanup, and edge cases with special filenames.
   tools:
     # Disabled to avoid version-mismatch noise and duplicating `mise run lint` in CI.
     biome:
