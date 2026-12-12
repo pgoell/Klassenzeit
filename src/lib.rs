@@ -31,7 +31,8 @@ pub struct Config {
 /// Browsers ask again before they use a stored copy, so after a deploy nobody gets an old
 /// page whose scripts are gone.
 ///
-/// Brings the tables up to date first.
+/// Brings the tables up to date, but only once the settings have proved right. Starts on
+/// newer tables too, as a failed deploy goes back to the version before it.
 ///
 /// Any path that is no file gets `index.html`, because the page does its own routing.
 ///
@@ -39,10 +40,13 @@ pub struct Config {
 ///
 /// When a migration fails, or the mail settings do not parse.
 pub async fn app(config: &Config) -> Result<Router, Box<dyn Error>> {
-    sqlx::migrate!().run(&config.database).await?;
     let api = accounts::routes(config)?
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
+    sqlx::migrate!()
+        .set_ignore_missing(true)
+        .run(&config.database)
+        .await?;
     let index = ServeFile::new(config.web.join("index.html"));
     Ok(Router::new()
         .nest("/api", api)
