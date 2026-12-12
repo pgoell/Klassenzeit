@@ -10,6 +10,7 @@ use axum::{
     http::{Method, Request, StatusCode, header},
 };
 use klassenzeit::Config;
+use mailparse::MailHeaderMap;
 use serde_json::Value;
 use sqlx::PgPool;
 use tokio::{
@@ -103,6 +104,18 @@ pub fn token(mail: &str) -> String {
     token.lines().next().unwrap().to_owned()
 }
 
+/// The mail as its reader sees it, without the encodings on the way.
+fn as_read(mail: &str) -> String {
+    let mail = mailparse::parse_mail(mail.as_bytes()).unwrap();
+    let header = |name| mail.headers.get_first_value(name).unwrap();
+    let body = mail.get_body().unwrap();
+    format!(
+        "To: {}\nSubject: {}\n\n{body}",
+        header("To"),
+        header("Subject")
+    )
+}
+
 async fn receive_mails(smtp: TcpListener, mails: Arc<Mutex<Vec<String>>>) {
     while let Ok((stream, _)) = smtp.accept().await {
         tokio::spawn(receive_from(stream, Arc::clone(&mails)));
@@ -122,7 +135,7 @@ async fn receive_from(mut stream: TcpStream, mails: Arc<Mutex<Vec<String>>>) {
                     mail += &line;
                     mail += "\n";
                 }
-                mails.lock().unwrap().push(mail.replace("=\n", ""));
+                mails.lock().unwrap().push(as_read(&mail));
                 b"250 ok\r\n"
             }
             _ => b"250 ok\r\n",

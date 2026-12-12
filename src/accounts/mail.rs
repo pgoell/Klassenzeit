@@ -1,7 +1,8 @@
 use std::{error::Error, str::FromStr};
 
 use lettre::{
-    Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor, message::Mailbox,
+    Address, AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor,
+    message::{Mailbox, header::ContentType},
 };
 
 pub struct Mailer {
@@ -25,23 +26,25 @@ impl Mailer {
     ) -> Result<(), Box<dyn Error + Send + Sync>> {
         let (subject, lead) = if has_account {
             (
-                "Choose a new password for Klassenzeit",
-                "Open this link to choose a new password for your Klassenzeit account:",
+                "Neues Passwort für Klassenzeit",
+                "Öffnen Sie diesen Link, um ein neues Passwort für Ihr Konto bei Klassenzeit zu wählen:",
             )
         } else {
             (
-                "Finish signing up for Klassenzeit",
-                "Open this link to choose a password and finish signing up for Klassenzeit:",
+                "Registrierung bei Klassenzeit abschließen",
+                "Öffnen Sie diesen Link, um ein Passwort zu wählen und Ihre Registrierung bei Klassenzeit abzuschließen:",
             )
         };
         let message = Message::builder()
             .from(self.from.clone())
             .to(Mailbox::new(None, email.parse()?))
             .subject(subject)
+            .header(ContentType::TEXT_PLAIN)
             .body(format!(
                 "{lead}\n\n{link}\n\n\
-                 The link works once and for one hour.\n\
-                 If you did not ask for it, ignore this mail and nothing changes.\n"
+                 Der Link funktioniert einmal und gilt eine Stunde.\n\
+                 Haben Sie ihn nicht angefordert? Dann ignorieren Sie diese Mail, \
+                 und es ändert sich nichts.\n"
             ))?;
         self.transport.send(message).await?;
         Ok(())

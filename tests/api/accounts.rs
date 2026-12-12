@@ -405,3 +405,29 @@ async fn futures<F: Future>(all: impl Iterator<Item = F>) -> Vec<F::Output> {
     .await;
     all.into_iter().filter_map(|(_, output)| output).collect()
 }
+
+#[sqlx::test]
+async fn the_mails_are_in_german_and_hold_the_whole_link(db: PgPool) {
+    let world = World::new(db).await;
+    sign_up(&world, "ada@example.com").await;
+    ask_link(&world, "reset", "ada@example.com", "192.0.2.1").await;
+    let mails = world.mails(2).await;
+    for (mail, subject, lead) in [
+        (
+            &mails[0],
+            "Registrierung bei Klassenzeit abschließen",
+            "Öffnen Sie diesen Link, um ein Passwort zu wählen",
+        ),
+        (
+            &mails[1],
+            "Neues Passwort für Klassenzeit",
+            "Öffnen Sie diesen Link, um ein neues Passwort für Ihr Konto",
+        ),
+    ] {
+        assert!(mail.contains(&format!("Subject: {subject}\n")), "{mail}");
+        assert!(mail.contains(lead), "{mail}");
+        assert!(mail.contains("einmal und gilt eine Stunde"), "{mail}");
+        assert!(mail.contains("Dann ignorieren Sie diese Mail"), "{mail}");
+        assert_eq!(token(mail).len(), 64);
+    }
+}
