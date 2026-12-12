@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Lehrkräfte</title>
+<link rel="stylesheet" href="../frontend/node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../frontend/node_modules/@fontsource-variable/newsreader/opsz.css">
+<style>
+body{margin:0}
+.app{
+  --ground:#ffffff;
+  --rail:#f7f7f5;
+  --surface:#f1f1ed;
+  --line:#e4e4df;
+  --line-strong:#c9c9c2;
+  --ink:#14171a;
+  --ink-2:#2c3238;
+  --muted:#565d66;
+  --alarm:#14171a;
+  --place:#1c68b5;
+  --place-hover:#15558f;
+  --place-tint:#e4f0fd;
+  --serif:"Newsreader Variable",Georgia,serif;
+  --sans:"Inter Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.35;
+  color:var(--ink);
+  background:var(--ground);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.app *,.app *::before,.app *::after{box-sizing:border-box}
+.app h1,.app h2,.app h3,.app p,.app ol,.app ul{margin:0;padding:0}
+.app ol,.app ul{list-style:none}
+.app button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
+.app a{color:inherit}
+.app :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ic{flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Top bar */
+.bar{display:flex;align-items:center;gap:28px;min-height:56px;padding:0 28px}
+.brand{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:700;letter-spacing:-0.02em;text-decoration:none;color:var(--ink)}
+.nav{display:flex;gap:4px;align-self:stretch}
+.nav a{display:flex;align-items:center;padding:0 10px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}
+.nav a:hover{color:var(--ink)}
+.nav a[aria-current="page"]{color:var(--ink);font-weight:600}
+.nav a:focus-visible{outline-offset:-3px}
+.plan{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);white-space:nowrap}
+.draft{border-radius:2px;padding:3px 8px;color:var(--ink-2);font-size:12px;font-weight:500;background:var(--surface)}
+
+/* Subheader */
+.head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;min-height:64px;padding:8px 28px 12px}
+.who{display:flex;align-items:center;gap:6px}
+.who h1{font-family:var(--serif);font-size:38px;line-height:1;font-weight:500;letter-spacing:-0.025em;white-space:nowrap}
+.app .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:2px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap}
+.app .btn:hover{background:#e6e6e0}
+.app .btn.quiet{background:none;color:var(--ink-2)}
+.app .btn.quiet:hover{background:var(--surface);color:var(--ink)}
+.app .btn.primary{background:var(--ink);color:#ffffff;font-weight:600}
+.app .btn.primary:hover{background:#2b3036}
+.app .btn.place-btn{width:100%;background:var(--place);color:#ffffff;font-weight:600}
+.app .btn.place-btn:hover{background:var(--place-hover)}
+.app .btn.fix-btn{width:100%}
+.app .switch{display:grid;place-items:center;width:36px;height:36px;border-radius:2px}
+.app .switch:hover{background:var(--surface)}
+.acts{display:flex;gap:8px;margin-left:auto}
+.s-de{--bg:#ffcf5a}
+.s-ma{--bg:#8fc4fa}
+.s-en{--bg:#f9aea2}
+.s-fr{--bg:#c6b8f5}
+.s-ph{--bg:#7edadb}
+.s-bi{--bg:#9bdc8c}
+.s-ge{--bg:#deba90}
+.s-er{--bg:#ccd47c}
+.s-sp{--bg:#ffaf66}
+.s-ku{--bg:#f7a6d0}
+.s-mu{--bg:#dba9ec}
+.s-re{--bg:#b7c8d8}
+.s-kl{--bg:#e5e3dc}
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start;padding:12px 28px 32px}
+.who .n{font-size:15px;color:var(--muted);align-self:flex-end;padding:0 0 4px 6px}
+.find{position:relative;flex:0 1 260px;margin-left:22px}
+.find .ic{position:absolute;left:11px;top:10px;color:var(--muted);pointer-events:none}
+.app input{width:100%;height:36px;padding:0 12px;border:0;border-radius:2px;background:var(--ground);font:inherit;color:var(--ink);box-shadow:inset 0 0 0 1px #85857d}
+.app input:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.app input::placeholder{color:var(--muted);opacity:1}
+.find input{padding-left:36px}
+.t{width:calc(100% + 12px);margin-left:-12px;table-layout:fixed;border-collapse:separate;border-spacing:0;text-align:left}
+.t th,.t td{height:50px;padding:0 12px;font-weight:400;vertical-align:middle}
+.t thead th{position:sticky;top:0;z-index:1;background:var(--ground);height:32px;font-size:13px;color:var(--muted)}
+.t tbody th{font-size:15px;font-weight:600}
+.t tbody th a{text-decoration:none}
+.t tbody tr:hover>*{background:var(--rail)}
+.t tr.on>*,.t tbody tr.on:hover>*{background:var(--surface)}
+.t .soft{color:var(--muted)}
+.subs{display:flex;flex-wrap:wrap;gap:4px}
+.sub{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:2px;background:var(--bg);font-size:13px;font-weight:500;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;background:var(--alarm);color:#fff;font-size:12px;font-weight:600;white-space:nowrap}
+.edit{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;margin:-4px;padding:4px}
+.edit h2{font-family:var(--serif);font-size:30px;line-height:1.1;font-weight:500;letter-spacing:-.02em;margin-bottom:18px}
+.edit form{display:flex;flex-direction:column;gap:20px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 88px;gap:12px}
+.edit label,.lab{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.unit{display:flex;align-items:center;gap:10px}.unit input{width:72px}.unit span{color:var(--muted)}
+.edit fieldset{border:0;margin:0;padding:0;min-width:0}.edit legend{padding:0}
+.app .sub button{display:grid;place-items:center;width:20px;height:24px;margin-right:-6px}
+.app .sub.add{background:var(--surface);font-size:13px;font-weight:500}
+.av{display:grid;grid-template-columns:18px repeat(5,minmax(0,1fr));gap:4px;text-align:center;font-size:13px;color:var(--muted)}
+.av b{font-family:var(--serif);font-size:17px;font-weight:500;color:var(--ink);align-self:center;text-align:left}
+.app .av button{display:grid;place-items:center;height:28px;border-radius:2px;background:#e3e3dc;color:#fff}
+.app .av button:hover{background:#d5d5cd}
+.app .av button[aria-pressed="false"]{background:var(--muted)}
+.app .av button[aria-pressed="false"]:hover{background:var(--ink-2)}
+.av .late{margin-top:7px}
+.key{display:flex;gap:16px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.key span{display:flex;align-items:center;gap:6px}
+.key i{display:grid;place-items:center;width:18px;height:18px;border-radius:2px;background:#e3e3dc;color:#fff}
+.key .off{background:var(--muted)}
+.end{display:flex;gap:8px}.end .btn{flex:1}
+@media (max-width:1180px){.work{grid-template-columns:minmax(0,1fr);gap:32px}.edit{position:static;max-height:none;overflow:visible;max-width:520px}}
+@media (max-width:960px){
+  .bar{flex-wrap:wrap;gap:0 16px;padding:0 16px}.brand{min-height:48px}
+  .nav{order:3;width:100%;overflow-x:auto;gap:0}.nav a{min-height:44px}.nav a:first-child{padding-left:0}
+  .head{padding:12px 16px}.work{padding:8px 16px 28px}
+  .app .btn,.app input{height:44px}.find .ic{top:14px}.app .av button{height:44px}
+  .app .sub button{width:44px;height:44px;margin-right:-9px}.edit .sub{height:44px}
+}
+@media (max-width:640px){
+  .plan{order:2;width:100%;margin:0;padding-bottom:10px;justify-content:space-between}
+  .find{flex:1 1 100%;margin:0}.acts{width:100%;margin:0}.acts .btn{flex:1}
+  .t,.t tbody{display:block}.t{width:auto;margin:0 -12px}.t thead{display:none}
+  .t tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px}
+  .t tbody tr.on,.t tbody tr:hover{background:var(--surface)}
+  .t tbody tr>*,.t tbody tr:hover>*{width:auto!important;height:auto;padding:0;background:none!important}
+  .t tbody td:nth-child(2){grid-column:1;grid-row:2}.t tbody td:nth-child(3){grid-column:2;grid-row:1}
+  .t tbody td:nth-child(4){grid-column:2;grid-row:2;align-self:center}.t tbody td:nth-child(5){grid-column:1/-1}
+  .t tbody td:empty,.t .none{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="bar">
+  <a class="brand" href="#stundenplan"><svg class="ic" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="8" height="12" rx="2"></rect><rect x="11" y="1" width="8" height="5" rx="2" opacity=".55"></rect><rect x="11" y="8" width="8" height="11" rx="2"></rect><rect x="1" y="15" width="8" height="4" rx="2" opacity=".55"></rect></svg>Klassenzeit</a>
+  <nav class="nav" aria-label="Hauptnavigation">
+    <a href="#stundenplan">Stundenplan</a>
+    <a href="#klassen">Klassen</a>
+    <a href="#lehrkraefte" aria-current="page">Lehrkräfte</a>
+    <a href="#raeume">Räume</a>
+    <a href="#faecher">Fächer</a>
+  </nav>
+  <div class="plan">
+    <span>Schuljahr 2026/27, 1. Halbjahr</span>
+    <span class="draft">Entwurf</span>
+  </div>
+</header>
+<div class="head">
+  <div class="who"><h1>Lehrkräfte</h1><span class="n">11</span></div>
+  <div class="find"><label class="sr" for="suche">Lehrkraft suchen</label><svg class="ic" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3.5 3.5"></path></svg><input id="suche" type="search" placeholder="Name oder Fach"></div>
+  <div class="acts"><button type="button" class="btn primary">Lehrkraft hinzufügen</button></div>
+</div>
+<main class="work" id="lehrkraefte">
+<table class="t">
+<thead><tr><th scope="col" style="width: 22%">Name</th><th scope="col" style="width: 34%">Fächer</th><th scope="col" style="width: 16%">Stunden</th><th scope="col" style="width: 15%">Nicht da</th><th scope="col" style="width: 13%"><span class="sr">Hinweis</span></th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#adler">Adler</a></th><td><span class="subs"><span class="sub s-mu">Musik</span><span class="sub s-de">Deutsch</span></span></td><td>18 von 18</td><td><span class="soft">Di</span></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#berger">Berger</a></th><td><span class="subs"><span class="sub s-de">Deutsch</span><span class="sub s-ge">Geschichte</span></span></td><td>25 von 25</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#brandt">Brandt</a></th><td><span class="subs"><span class="sub s-sp">Sport</span><span class="sub s-bi">Biologie</span></span></td><td>24 von 25</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#hartmann">Hartmann</a></th><td><span class="subs"><span class="sub s-ph">Physik</span><span class="sub s-ma">Mathe</span></span></td><td>25 von 25</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#laurent">Laurent</a></th><td><span class="subs"><span class="sub s-fr">Französisch</span><span class="sub s-ku">Kunst</span></span></td><td>22 von 22</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#novak">Novak</a></th><td><span class="subs"><span class="sub s-en">Englisch</span><span class="sub s-sp">Sport</span></span></td><td>25 von 25</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#okafor">Okafor</a></th><td><span class="subs"><span class="sub s-ge">Geschichte</span><span class="sub s-er">Erdkunde</span></span></td><td>25 von 25</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#pohl">Pohl</a></th><td><span class="subs"><span class="sub s-ku">Kunst</span><span class="sub s-de">Deutsch</span></span></td><td>11 von 12</td><td><span class="soft">Mo, Mi</span></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#seidel">Seidel</a></th><td><span class="subs"><span class="sub s-bi">Biologie</span><span class="sub s-ma">Mathe</span></span></td><td>25 von 25</td><td><br class="none"></td><td><br class="none"></td></tr>
+<tr><th scope="row"><a href="#winter">Winter</a></th><td><span class="subs"><span class="sub s-re">Religion</span><span class="sub s-de">Deutsch</span></span></td><td>16 von 16</td><td><span class="soft">Mo</span></td><td><br class="none"></td></tr>
+<tr class="on"><th scope="row"><a href="#yilmaz" aria-current="true">Yilmaz</a></th><td><span class="subs"><span class="sub s-ma">Mathe</span><span class="sub s-ph">Physik</span></span></td><td>24 von 25</td><td><span class="soft">Di ab 5. Std.</span></td><td><span class="tag"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 15 14H1z"></path><path d="M8 6.2v3.6M8 11.9v.1"></path></svg>Konflikt</span></td></tr>
+</tbody>
+</table>
+<section class="edit" id="yilmaz" aria-labelledby="h-edit">
+<h2 id="h-edit">Yilmaz</h2>
+<form>
+<div class="two"><div><label for="name">Name</label><input id="name" value="Yilmaz"></div><div><label for="kurz">Kürzel</label><input id="kurz" value="Yil"></div></div>
+<div><label for="deputat">Deputat</label><div class="unit"><input id="deputat" type="number" value="25"><span>Stunden pro Woche</span></div></div>
+<fieldset><legend class="lab">Fächer</legend><div class="subs"><span class="sub s-ma">Mathe<button type="button" aria-label="Mathe entfernen"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button></span><span class="sub s-ph">Physik<button type="button" aria-label="Physik entfernen"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button></span><button type="button" class="sub add">Fach hinzufügen</button></div></fieldset>
+<fieldset><legend class="lab">Anwesenheit</legend><div class="key"><span><i></i>verfügbar</span><span><i class="off"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></i>nicht da</span></div><div class="av"><span></span><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span>
+<b>1</b><button type="button" aria-pressed="true" aria-label="Montag, 1. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Dienstag, 1. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Mittwoch, 1. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Donnerstag, 1. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Freitag, 1. Stunde verfügbar"></button>
+<b>2</b><button type="button" aria-pressed="true" aria-label="Montag, 2. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Dienstag, 2. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Mittwoch, 2. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Donnerstag, 2. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Freitag, 2. Stunde verfügbar"></button>
+<b class="late">3</b><button type="button" class="late" aria-pressed="true" aria-label="Montag, 3. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Dienstag, 3. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Mittwoch, 3. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Donnerstag, 3. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Freitag, 3. Stunde verfügbar"></button>
+<b>4</b><button type="button" aria-pressed="true" aria-label="Montag, 4. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Dienstag, 4. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Mittwoch, 4. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Donnerstag, 4. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Freitag, 4. Stunde verfügbar"></button>
+<b class="late">5</b><button type="button" class="late" aria-pressed="true" aria-label="Montag, 5. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="false" aria-label="Dienstag, 5. Stunde verfügbar"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button><button type="button" class="late" aria-pressed="true" aria-label="Mittwoch, 5. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Donnerstag, 5. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Freitag, 5. Stunde verfügbar"></button>
+<b>6</b><button type="button" aria-pressed="true" aria-label="Montag, 6. Stunde verfügbar"></button><button type="button" aria-pressed="false" aria-label="Dienstag, 6. Stunde verfügbar"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button><button type="button" aria-pressed="true" aria-label="Mittwoch, 6. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Donnerstag, 6. Stunde verfügbar"></button><button type="button" aria-pressed="true" aria-label="Freitag, 6. Stunde verfügbar"></button>
+<b class="late">7</b><button type="button" class="late" aria-pressed="true" aria-label="Montag, 7. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="false" aria-label="Dienstag, 7. Stunde verfügbar"><svg class="ic" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"></path></svg></button><button type="button" class="late" aria-pressed="true" aria-label="Mittwoch, 7. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Donnerstag, 7. Stunde verfügbar"></button><button type="button" class="late" aria-pressed="true" aria-label="Freitag, 7. Stunde verfügbar"></button></div></fieldset>
+<div class="end"><button type="button" class="btn">Abbrechen</button><button type="button" class="btn primary">Speichern</button></div>
+</form>
+</section>
+</main>
+</div>
+</body>
+</html>

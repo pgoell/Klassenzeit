@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Donnerstag · Klasse 7b</title>
+<link rel="stylesheet" href="../frontend/node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../frontend/node_modules/@fontsource-variable/newsreader/opsz.css">
+<style>
+body{margin:0}
+.phone{
+  --ground:#ffffff;
+  --rail:#f7f7f5;
+  --surface:#f1f1ed;
+  --line:#e4e4df;
+  --line-strong:#c9c9c2;
+  --ink:#14171a;
+  --ink-2:#2c3238;
+  --muted:#565d66;
+  --serif:"Newsreader Variable",Georgia,serif;
+  --sans:"Inter Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  box-sizing:border-box;
+  width:390px;
+  height:844px;
+  overflow:hidden;
+  padding:18px 18px 16px;
+  background:var(--ground);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:14px;
+  line-height:1.35;
+  display:flex;
+  flex-direction:column;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.phone *,.phone *::before,.phone *::after{box-sizing:border-box}
+.phone h1,.phone h2,.phone p,.phone ol{margin:0;padding:0}
+.phone ol{list-style:none}
+.phone button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}
+.phone :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ic{flex:none;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Top bar */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;letter-spacing:-0.02em;color:var(--ink)}
+.klass{font-size:14px;font-weight:500;color:var(--muted)}
+
+/* Day heading & 5-day switcher */
+.day-head{margin:6px 0 14px}
+.day-head h1{font-family:var(--serif);font-size:38px;line-height:1;font-weight:500;letter-spacing:-0.025em}
+.days-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-bottom:18px;background:var(--surface);border-radius:2px}
+.days-nav button{height:44px;border-radius:2px;color:var(--muted);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.days-nav button:hover{color:var(--ink)}
+.days-nav button[aria-pressed="true"]{background:var(--ink);color:#ffffff}
+
+/* Now running hero ticket + docked next strip */
+.now-wrap{margin-bottom:18px}
+.now-card{padding:14px;border-radius:2px;background:#c6b8f5;color:var(--ink)}
+.now-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.live-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.pulse-dot{width:8px;height:8px;border-radius:1px;background:var(--ink);display:inline-block;animation:pulse-sq 2.2s ease-in-out infinite}
+.now-until{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.now-main{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.now-subj{font-family:var(--serif);font-size:32px;line-height:1.05;font-weight:500;letter-spacing:-0.02em}
+.now-meta{font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+
+/* Kinetic 45-min progress rail (9 x 5-min segments) */
+.rail{position:relative;margin-top:11px;display:grid;grid-template-columns:repeat(9,1fr);gap:3px;align-items:center}
+.rail i{height:6px;border-radius:1px;background:rgba(20,23,26,0.18)}
+.rail i.done{background:var(--ink)}
+.rail i.cur{background:var(--ink);animation:cur-tick 1.8s ease-in-out infinite}
+
+.next-bar{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 14px;background:var(--rail)}
+.next-body{display:flex;flex-direction:column;min-width:0;flex:1}
+.next-label{font-size:12px;font-weight:600;color:var(--muted)}
+.next-info{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-room{font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+
+/* Whole Thursday list */
+.list{display:flex;flex-direction:column;gap:5px}
+.list li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:stretch}
+.list li.gap-after{margin-bottom:10px}
+.t-col{display:flex;align-items:flex-start;gap:7px;padding-top:6px}
+.t-col b{font-family:var(--serif);font-size:20px;line-height:0.95;font-weight:500;width:12px;text-align:right;color:var(--ink)}
+.t-col span{font-size:12px;line-height:1.25;color:var(--muted)}
+
+.row-card{min-height:52px;padding:7px 11px;border-radius:2px;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row-left{display:flex;flex-direction:column;gap:1px;min-width:0}
+.row-subj{font-size:15px;font-weight:600;line-height:1.2;letter-spacing:-0.01em}
+.row-tag{font-size:12px;font-weight:600;color:var(--ink-2)}
+.row-right{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+
+.row-card.is-now .row-tag{width:fit-content;padding:1px 6px;margin-top:2px;background:var(--ink);color:#ffffff}
+.row-card.is-past{background:var(--surface);color:var(--muted)}
+.row-card.is-past .row-right{color:var(--muted)}
+
+.row-free{min-height:52px;padding:7px 11px;border-radius:2px;background:var(--rail);color:var(--muted);display:flex;align-items:center}
+.row-free span{font-size:14px;font-weight:500;color:var(--ink-2)}
+
+/* Subject palette from ref-B */
+.s-de{--bg:#ffcf5a}
+.s-en{--bg:#f9aea2}
+.s-fr{--bg:#c6b8f5}
+.s-er{--bg:#ccd47c}
+.s-ku{--bg:#f7a6d0}
+.s-sp{--bg:#ffaf66}
+
+@keyframes pulse-sq{
+  0%,100%{transform:scale(1);opacity:1}
+  50%{transform:scale(0.68);opacity:0.45}
+}
+@keyframes cur-tick{
+  0%,100%{opacity:1}
+  50%{opacity:0.35}
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="top">
+    <div class="brand"><svg class="ic" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="8" height="12" rx="2"></rect><rect x="11" y="1" width="8" height="5" rx="2" opacity=".55"></rect><rect x="11" y="8" width="8" height="11" rx="2"></rect><rect x="1" y="15" width="8" height="4" rx="2" opacity=".55"></rect></svg>Klassenzeit</div>
+    <span class="klass">Klasse 7b</span>
+  </header>
+
+  <div class="day-head">
+    <h1>Donnerstag</h1>
+  </div>
+
+  <nav class="days-nav" aria-label="Wochentag wählen">
+    <button type="button" aria-pressed="false" aria-label="Montag">Mo</button>
+    <button type="button" aria-pressed="false" aria-label="Dienstag">Di</button>
+    <button type="button" aria-pressed="false" aria-label="Mittwoch">Mi</button>
+    <button type="button" aria-pressed="true" aria-label="Donnerstag">Do</button>
+    <button type="button" aria-pressed="false" aria-label="Freitag">Fr</button>
+  </nav>
+
+  <section class="now-wrap" aria-label="Aktuelle Stunde">
+    <div class="now-card">
+      <div class="now-top">
+        <span class="live-pill"><span class="pulse-dot" aria-hidden="true"></span>Jetzt · 3. Stunde</span>
+        <span class="now-until">bis 10:40</span>
+      </div>
+      <div class="now-main">
+        <span class="now-subj">Französisch</span>
+        <span class="now-meta">Laurent · Raum 118</span>
+      </div>
+      <div class="rail" aria-hidden="true">
+        <i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i><i></i>
+      </div>
+    </div>
+    <div class="next-bar" aria-label="Nächste Stunde">
+      <div class="next-body">
+        <span class="next-label">Danach · 10:45</span>
+        <span class="next-info">Erdkunde · Okafor</span>
+      </div>
+      <span class="next-room">Raum 204</span>
+    </div>
+  </section>
+
+  <main aria-label="Stunden am Donnerstag">
+    <ol class="list">
+      <li>
+        <div class="t-col"><b>1</b><span>08:00</span></div>
+        <div class="row-card s-de is-past">
+          <div class="row-left"><span class="row-subj">Deutsch</span></div>
+          <div class="row-right"><span>204</span><svg class="ic done-ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5"></path></svg></div>
+        </div>
+      </li>
+      <li class="gap-after">
+        <div class="t-col"><b>2</b><span>08:50</span></div>
+        <div class="row-card s-en is-past">
+          <div class="row-left"><span class="row-subj">Englisch</span></div>
+          <div class="row-right"><span>204</span><svg class="ic done-ic" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 5"></path></svg></div>
+        </div>
+      </li>
+      <li>
+        <div class="t-col"><b>3</b><span>09:55</span></div>
+        <div class="row-card s-fr is-now">
+          <div class="row-left"><span class="row-subj">Französisch</span><span class="row-tag">Jetzt</span></div>
+          <div class="row-right"><span>118</span></div>
+        </div>
+      </li>
+      <li class="gap-after">
+        <div class="t-col"><b>4</b><span>10:45</span></div>
+        <div class="row-card s-er">
+          <div class="row-left"><span class="row-subj">Erdkunde</span></div>
+          <div class="row-right"><span>204</span></div>
+        </div>
+      </li>
+      <li>
+        <div class="t-col"><b>5</b><span>11:50</span></div>
+        <div class="row-card s-ku">
+          <div class="row-left"><span class="row-subj">Kunst</span></div>
+          <div class="row-right"><span>Ku1</span></div>
+        </div>
+      </li>
+      <li class="gap-after">
+        <div class="t-col"><b>6</b><span>12:40</span></div>
+        <div class="row-free">
+          <span>frei</span>
+        </div>
+      </li>
+      <li>
+        <div class="t-col"><b>7</b><span>14:10</span></div>
+        <div class="row-card s-sp">
+          <div class="row-left"><span class="row-subj">Sport</span></div>
+          <div class="row-right"><span>Halle A</span></div>
+        </div>
+      </li>
+    </ol>
+  </main>
+</div>
+</body>
+</html>

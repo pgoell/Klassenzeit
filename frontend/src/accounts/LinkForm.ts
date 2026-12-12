@@ -1,18 +1,18 @@
-import { Command, Component, Head, UiSchema, Validation } from "@effect/ui";
+import { Command, Component, UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
-import { Accounts, Purpose } from "../accounts/Accounts.ts";
-import { Field } from "../accounts/Field.ts";
 import { AppRoute } from "../routes.ts";
+import { Accounts, Purpose } from "./Accounts.ts";
+import { Field } from "./Field.ts";
 
 const LinkValidation = Validation.make({
   email: {
-    required: "Please enter your email address.",
-    rules: [Validation.Rule.email("This is not a valid email address.")],
+    required: "Bitte geben Sie Ihre E-Mail-Adresse ein.",
+    rules: [Validation.Rule.email("Das ist keine gültige E-Mail-Adresse.")],
   },
 });
 
-export const LinkPageMessage = UiSchema.TaggedEnum({
+export const LinkFormMessage = UiSchema.TaggedEnum({
   UpdatedEmail: { value: Schema.String },
   SubmittedForm: {},
   SucceededSendLink: {},
@@ -21,7 +21,7 @@ export const LinkPageMessage = UiSchema.TaggedEnum({
 
 export class SendLink extends Command.Service<SendLink>()("accounts/SendLink", {
   args: { purpose: Purpose, email: Schema.String },
-  success: LinkPageMessage,
+  success: LinkFormMessage,
 }) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
@@ -29,8 +29,8 @@ export class SendLink extends Command.Service<SendLink>()("accounts/SendLink", {
       return ({ purpose, email }) =>
         accounts.sendLink(purpose, email).pipe(
           Effect.match({
-            onSuccess: () => LinkPageMessage.SucceededSendLink(),
-            onFailure: ({ reason }) => LinkPageMessage.FailedSendLink({ reason }),
+            onSuccess: () => LinkFormMessage.SucceededSendLink(),
+            onFailure: ({ reason }) => LinkFormMessage.FailedSendLink({ reason }),
           }),
         );
     }),
@@ -39,27 +39,26 @@ export class SendLink extends Command.Service<SendLink>()("accounts/SendLink", {
 
 const texts = {
   register: {
-    title: "Sign up",
-    lead: "We mail you a link. Open it to choose your password.",
-    sent: (email: string) => `We sent a link to ${email}. Open it to choose your password.`,
+    lead: "Wir schicken Ihnen einen Link. Darüber legen Sie Ihr Passwort fest.",
+    sent: (email: string) =>
+      `Wir haben einen Link an ${email} geschickt. Öffnen Sie ihn, um Ihr Passwort festzulegen.`,
   },
   reset: {
-    title: "Forgot your password?",
-    lead: "We mail you a link. Open it to choose a new password.",
+    lead: "Wir schicken Ihnen einen Link. Darüber legen Sie ein neues Passwort fest.",
     sent: (email: string) =>
-      `If ${email} has an account, a link is on its way. Open it to choose a new password.`,
+      `Wenn es zu ${email} ein Konto gibt, ist ein Link unterwegs. Öffnen Sie ihn, um ein neues Passwort festzulegen.`,
   },
 };
 
 /** Asks for an email address and has a link mailed to it, to sign up or to recover a password. */
-export const LinkPageNoDeps = Html.component({
-  name: "LinkPage",
+export const LinkFormNoDeps = Html.component({
+  name: "LinkForm",
   props: Schema.Struct({ purpose: Purpose }),
   model: Schema.Struct({
     form: LinkValidation.State,
     status: Schema.Literals(["editing", "sending", "sent"]),
   }),
-  message: LinkPageMessage,
+  message: LinkFormMessage,
   restore: false,
 }).make({
   init: () => ({ form: LinkValidation.init({ email: "" }), status: "editing" as const }),
@@ -84,38 +83,39 @@ export const LinkPageNoDeps = Html.component({
         form: (form) => LinkValidation.reject(form, { email: [reason] }),
       }),
   },
-  head: ({ props }) => [Head.title(texts[props.purpose].title)],
   view: (h, model) => {
-    const { title, lead, sent } = texts[h.props.purpose];
+    const { lead, sent } = texts[h.props.purpose];
     const { email } = LinkValidation.validate(model.form).fields;
     return h.section(
-      h.h1(title),
       model.status === "sent"
         ? h.p.attr("role", "status").children(sent(email.value.trim()))
         : h.form
             .attr("novalidate", "")
-            .on("submit", LinkPageMessage.SubmittedForm())
+            .on("submit", LinkFormMessage.SubmittedForm())
             .children(
               h.p(lead),
               Field(h, {
-                label: "Email",
+                label: "E-Mail-Adresse",
                 type: "email",
                 autocomplete: "username",
                 field: email,
                 value: email.value,
                 disabled: model.status === "sending",
-                onInput: (value) => LinkPageMessage.UpdatedEmail({ value }),
+                onInput: (value) => LinkFormMessage.UpdatedEmail({ value }),
               }),
               h.button
+                .class("button")
                 .attr("type", "submit")
                 .disabled(model.status === "sending")
-                .children("Send the link"),
+                .children("Link anfordern"),
             ),
-      h.p(h.a.attr("href", AppRoute.print(AppRoute.Login())).children("Log in")),
+      h.p
+        .class("aside")
+        .children(h.a.attr("href", AppRoute.print(AppRoute.Login())).children("Zur Anmeldung")),
     );
   },
 });
 
-export const LinkPage = LinkPageNoDeps.pipe(
+export const LinkForm = LinkFormNoDeps.pipe(
   Component.provide(SendLink.layer.pipe(Layer.provide(Accounts.layerHttp))),
 );

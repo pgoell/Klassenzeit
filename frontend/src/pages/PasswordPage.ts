@@ -4,17 +4,18 @@ import { Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Accounts, SessionTag } from "../accounts/Accounts.ts";
 import { Field } from "../accounts/Field.ts";
 import { AppRoute } from "../routes.ts";
+import { Brand } from "./Brand.ts";
 
 const Secret = Schema.Redacted(Schema.String);
 
 const PasswordValidation = Validation.make({
   password: {
     value: Secret,
-    required: "Please choose a password.",
+    required: "Bitte wählen Sie ein Passwort.",
     rules: [
       [
         (password) => [...Redacted.value(password)].length >= 12,
-        "Please choose a password with at least 12 characters.",
+        "Bitte wählen Sie ein Passwort mit mindestens 12 Zeichen.",
       ],
     ],
   },
@@ -76,18 +77,21 @@ export const PasswordPageNoDeps = Html.component({
         form: (form) => PasswordValidation.reject(form, { password: [reason] }),
       }),
   },
-  head: () => [Head.title("Choose a password")],
+  head: () => [Head.title("Passwort festlegen")],
   view: (h, model) => {
     const { password } = PasswordValidation.validate(model.form).fields;
-    return h.section(
-      h.h1("Choose a password"),
+    return h.section.class("sheet").children(
+      Brand(h),
+      h.h1("Passwort festlegen"),
       h.form
         .attr("novalidate", "")
         .on("submit", PasswordPageMessage.SubmittedForm())
         .children(
-          h.p("At least 12 characters. A few random words are easy to remember and hard to guess."),
+          h.p(
+            "Mindestens 12 Zeichen. Ein paar zufällige Wörter sind leicht zu merken und schwer zu erraten.",
+          ),
           Field(h, {
-            label: "Password",
+            label: "Passwort",
             type: "password",
             autocomplete: "new-password",
             field: password,
@@ -96,9 +100,17 @@ export const PasswordPageNoDeps = Html.component({
             onInput: (value) =>
               PasswordPageMessage.UpdatedPassword({ value: Redacted.make(value) }),
           }),
-          h.button.attr("type", "submit").disabled(model.sending).children("Save and log in"),
+          h.button
+            .class("button")
+            .attr("type", "submit")
+            .disabled(model.sending)
+            .children("Speichern und anmelden"),
         ),
-      h.p(h.a.attr("href", AppRoute.print(AppRoute.Forgot())).children("Ask for a new link")),
+      h.p
+        .class("aside")
+        .children(
+          h.a.attr("href", AppRoute.print(AppRoute.Forgot())).children("Neuen Link anfordern"),
+        ),
     );
   },
 });
