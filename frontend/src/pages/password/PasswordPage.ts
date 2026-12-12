@@ -1,10 +1,10 @@
 import { Command, Component, Head, Router, UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Option, Redacted, Schema } from "effect";
-import { Accounts, GetSession, Session, SessionTag } from "../accounts/Accounts.ts";
-import { Field } from "../accounts/Field.ts";
-import { AppRoute } from "../routes.ts";
-import { Brand } from "./Brand.ts";
+import { Accounts, GetSession, Session, SessionTag } from "../../accounts/Accounts.ts";
+import { Field } from "../../accounts/Field.ts";
+import { AppRoute } from "../../routes.ts";
+import { Brand } from "../Brand.ts";
 
 const Secret = Schema.Redacted(Schema.String);
 

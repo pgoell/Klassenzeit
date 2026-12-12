@@ -13,6 +13,7 @@
   --serif: "Newsreader Variable", Georgia, serif;
   --sans: "Inter Variable", system-ui, sans-serif;
   --gutter: clamp(1rem, 4vw, 3.5rem);
+  --footer: 3.5rem;
   background: var(--ground);
   color: var(--ink);
   font: 1rem / 1.5 var(--sans);
@@ -56,6 +57,20 @@ button {
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+footer {
+  display: flex;
+  align-items: center;
+  min-height: var(--footer);
+  margin-top: auto;
+  padding: 0 var(--gutter);
 }
 
 .brand {
@@ -135,7 +150,7 @@ button {
 .landing {
   display: flex;
   flex-direction: column;
-  height: 100svh;
+  height: calc(100svh - var(--footer));
   min-height: 40rem;
   overflow: hidden;
 }
@@ -270,22 +285,28 @@ select[aria-invalid] {
   border: 2px solid var(--ink);
 }
 
-.aside {
+.aside,
+.legal-links {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 0.5rem 1rem;
-  margin-top: 1.25rem;
   font-size: 0.9rem;
 }
 
-.aside a {
+.aside {
+  justify-content: space-between;
+  margin-top: 1.25rem;
+}
+
+.aside a,
+.legal-links a {
   color: var(--muted);
   font-weight: 500;
   text-decoration: none;
 }
 
-.aside a:hover {
+.aside a:hover,
+.legal-links a:hover {
   color: var(--ink);
 }
 
@@ -340,4 +361,25 @@ select[aria-invalid] {
 
 .schools .field {
   width: 100%;
+}
+
+.legal {
+  width: min(42rem, 100%);
+  overflow-wrap: break-word;
+}
+
+.legal h2 {
+  margin-top: 1rem;
+  font-size: 1.5rem;
+}
+
+.legal ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.legal a:not(.brand) {
+  color: inherit;
 }

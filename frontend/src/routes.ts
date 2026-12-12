@@ -7,5 +7,7 @@ export const AppRoute = Route.union({
   Forgot: Route.make("/forgot"),
   /** Mails link here, with the token after the `#`. */
   Password: Route.make("/password"),
+  Impressum: Route.make("/impressum"),
+  Datenschutz: Route.make("/datenschutz"),
   NotFound: Route.make("/*"),
 });
