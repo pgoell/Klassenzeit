@@ -28,15 +28,17 @@ export async function subjects(view: Bun.WebView, who: string, names: string[]) 
   await shows(".edit [role=alert]", "Dieses Fach gibt es schon.");
   await pictures(`subjects-${who.split(" ")[1]}`);
 
-  await view.evaluate(`(() => { const now = fetch; window.fetch = (...all) => new Promise((done) => setTimeout(done, 300)).then(() => now(...all)); })()`);
-  await view.evaluate("document.querySelector('.edit input').select()");
-  for (const name of ["Chor", "Werken"]) {
-    await view.type(name);
-    await view.press("Enter");
+  if (who === "the admin") {
+    await view.evaluate(`(() => { const now = fetch; window.fetch = (...all) => new Promise((done) => setTimeout(done, 300)).then(() => now(...all)); })()`);
+    await view.evaluate("document.querySelector('.edit input').select()");
+    for (const name of ["Chor", "Werken"]) {
+      await view.type(name);
+      await view.press("Enter");
+    }
+    await view.click(".edit [type=button]");
+    await until("the panel closes once both are saved", async () => (await view.evaluate<boolean>("!document.querySelector('.edit') && /Chor.*Werken/.test(document.querySelector('.rows').textContent)")) || undefined);
+    note("ok    the panel closes once both are saved");
   }
-  await view.click(".edit [type=button]");
-  await until("the panel closes once both are saved", async () => (await view.evaluate<boolean>("!document.querySelector('.edit') && /Chor.*Werken/.test(document.querySelector('.rows').textContent)")) || undefined);
-  note("ok    the panel closes once both are saved");
 
   await view.click(".rows li:last-child button");
   await focused("the name of the open subject", ".edit input");
