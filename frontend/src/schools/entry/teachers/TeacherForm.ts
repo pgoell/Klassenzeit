@@ -2,16 +2,11 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
+import { hoursInGerman, hoursOf } from "../record/hours.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Teacher, takesPlace } from "../SchoolData.ts";
 import { colourOf } from "../subjects/colour.ts";
-
-/** "13,5" as Germans write it, or nothing when it is no number of hours. */
-const hoursOf = (typed: string) => {
-  const text = typed.trim().replace(",", ".");
-  return /^\d{1,2}(\.\d{1,2})?$/.test(text) ? Number(text) : undefined;
-};
 
 const TeacherValidation = Validation.make({
   name: {
@@ -71,7 +66,7 @@ export const TeacherForm = Html.component({
       form: TeacherValidation.init({
         name: teacher?.name ?? "",
         short: teacher?.short ?? "",
-        hours: `${teacher?.hours ?? ""}`.replace(".", ","),
+        hours: teacher?.hours == null ? "" : hoursInGerman(teacher.hours),
       }),
       subjects: teacher?.subjects ?? [],
       absences: teacher?.absences ?? [],

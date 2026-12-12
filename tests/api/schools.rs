@@ -1,3 +1,4 @@
+mod classes;
 mod feedback;
 mod rooms;
 mod subjects;

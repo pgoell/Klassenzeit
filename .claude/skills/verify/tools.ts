@@ -46,6 +46,10 @@ export async function until<T>(what: string, read: () => Promise<T | undefined>,
 export function page(view: Bun.WebView) {
   const read = (selector: string) =>
     view.evaluate<string | undefined>(`document.querySelector(${JSON.stringify(selector)})?.textContent`);
+  const fromMenu = async (menu: string, label: string, text: string) => {
+    await until(`"${text}" in the menu "${label}"`, async () => (await view.evaluate<boolean>(`[...(${menu}?.options ?? [])].some((one) => one.text === ${JSON.stringify(text)})`)) || undefined);
+    await view.evaluate(`(() => { const menu = ${menu}; menu.value = [...menu.options].find((one) => one.text === ${JSON.stringify(text)}).value; menu.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  };
   return {
     read,
     /** Waits until an element that matches holds the text. */
@@ -84,12 +88,11 @@ export function page(view: Bun.WebView) {
       await view.evaluate(`(${input}.focus(), ${input}.select())`);
       await view.type(text);
     },
-    /** Chooses an entry of a menu by its text. */
-    pick: async (label: string, text: string) => {
-      const menu = `document.querySelector('select[aria-label="${label}"]')`;
-      await until(`"${text}" in the menu "${label}"`, async () => (await view.evaluate<boolean>(`[...(${menu}?.options ?? [])].some((one) => one.text === ${JSON.stringify(text)})`)) || undefined);
-      await view.evaluate(`(() => { const menu = ${menu}; menu.value = [...menu.options].find((one) => one.text === ${JSON.stringify(text)}).value; menu.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-    },
+    /** Chooses an entry of the menu that adds something, by its text. */
+    pick: (label: string, text: string) => fromMenu(`document.querySelector('select[aria-label="${label}"]')`, label, text),
+    /** Chooses an entry of a menu whose label starts like this, by its text. */
+    choose: (label: string, text: string) =>
+      fromMenu(`[...document.querySelectorAll(".edit label")].find((one) => one.textContent.startsWith(${JSON.stringify(label)}))?.querySelector("select")`, label, text),
     submit: () => view.click("button[type=submit]"),
     picture: async (name: string) => void (await Bun.write(join(evidence, name), await view.screenshot())),
     /** The page as it is on a phone too, as `<name>-phone.png`. */

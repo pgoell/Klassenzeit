@@ -47,24 +47,59 @@ export const Room = Schema.Struct({
   subjects: Schema.Array(Schema.Number),
 });
 
+export const Curriculum = Schema.Struct({
+  id: Schema.Number,
+  /** Such as Grundschule. */
+  track: Schema.String,
+  first_grade: Schema.Number,
+  last_grade: Schema.Number,
+  /** Hours per week. */
+  subjects: Schema.Array(Schema.Struct({ subject: Schema.Number, hours: Schema.Number })),
+});
+
+export const Class = Schema.Struct({
+  id: Schema.Number,
+  name: Schema.String,
+  curriculum: Schema.Number,
+  room: Schema.NullOr(Schema.Number),
+  teachers: Schema.Array(Schema.Number),
+});
+
 export const Data = Schema.Struct({
   subjects: Schema.Array(Subject),
+  classes: Schema.Array(Class),
+  curricula: Schema.Array(Curriculum),
   rooms: Schema.Array(Room),
   teachers: Schema.Array(Teacher),
   term: Schema.NullOr(Term),
 });
 
-/** What a school has a list of, and why the server may not take one. */
+/** What a school has a list of, and why the server may not take one or let it go. */
 const kinds = {
+  classes: {
+    404: "Diese Klasse oder etwas, das zu ihr gehört, gibt es nicht mehr. Bitte laden Sie die Seite neu.",
+    409: "Eine Klasse mit diesem Namen gibt es schon.",
+    422: "Bitte prüfen Sie die Angaben. Der Name darf höchstens 200 Zeichen haben.",
+    needed: "Diese Klasse wird noch gebraucht.",
+  },
+  curricula: {
+    404: "Diese Stundentafel oder ein Fach gibt es nicht mehr. Bitte laden Sie die Seite neu.",
+    409: "Für diesen Bildungsgang beginnt schon eine andere Stundentafel mit dieser Klassenstufe.",
+    422: "Bitte prüfen Sie die Angaben.",
+    needed: "Eine Klasse hat diese Stundentafel noch. Geben Sie ihr zuerst eine andere.",
+  },
   rooms: {
     404: "Diesen Raum oder ein Fach gibt es nicht mehr. Bitte laden Sie die Seite neu.",
     409: "Einen Raum mit diesem Namen gibt es schon.",
     422: "Bitte prüfen Sie die Angaben. Der Name darf höchstens 200 Zeichen haben.",
+    needed:
+      "Dieser Raum ist noch der Klassenraum einer Klasse. Geben Sie ihr zuerst einen anderen.",
   },
   teachers: {
     404: "Diese Lehrkraft, ein Fach oder eine Stunde gibt es nicht mehr. Bitte laden Sie die Seite neu.",
     409: "Dieses Kürzel hat schon eine andere Lehrkraft.",
     422: "Bitte prüfen Sie die Angaben. Name und Kürzel dürfen höchstens 200 Zeichen haben, das Deputat höchstens 99 Stunden.",
+    needed: "Diese Lehrkraft wird noch gebraucht.",
   },
 } as const;
 
@@ -111,7 +146,9 @@ export class SchoolData extends Context.Service<
             kinds[kind],
           ),
         remove: (school, kind, id) =>
-          send(HttpClientRequest.delete(`/schools/${school}/${kind}/${id}`), kinds[kind]),
+          send(HttpClientRequest.delete(`/schools/${school}/${kind}/${id}`), {
+            409: kinds[kind].needed,
+          }),
       });
     }),
   );

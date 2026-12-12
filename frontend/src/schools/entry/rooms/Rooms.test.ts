@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { RecordPanel, RecordPanelEvents } from "../record/RecordPanel.ts";
 import { RoomForm } from "./RoomForm.ts";
 
-const data = { subjects: [], teachers: [], rooms: [], term: null };
+const data = { subjects: [], teachers: [], classes: [], curricula: [], rooms: [], term: null };
 
 describe("RoomForm", () => {
   it.effect("holds one class until told otherwise, and never none", () =>

@@ -1,6 +1,7 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
 import { AppRoute } from "../../../routes.ts";
+import { hoursInGerman } from "../record/hours.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
@@ -23,7 +24,7 @@ export const TeachersPageNoDeps = recordPage(
         data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
         teacher.subjects,
       ),
-      `${teacher.hours ?? ""}`.replace(".", ","),
+      teacher.hours === null ? "" : hoursInGerman(teacher.hours),
       absencesInShort(teacher.absences, data.term?.periods ?? []),
     ],
     hint: (h, data, school) =>

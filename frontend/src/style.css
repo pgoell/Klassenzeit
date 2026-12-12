@@ -876,6 +876,23 @@ legend {
   font-size: 0.81rem;
 }
 
+.hours label,
+.hours p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.hours input {
+  width: 5rem;
+}
+
+.hours p {
+  padding: 0.5rem 0.8rem 0 0;
+  font-weight: 600;
+}
+
 .presence {
   display: grid;
   grid-template-columns: 1.125rem repeat(5, minmax(0, 1fr));

@@ -46,6 +46,7 @@ The flows that must always work are the functions in `flows/`, which `drive.ts` 
 - The planner takes the suggested lesson times, changes them and finds them after a reload.
 - The planner adds teachers with hours and subjects, marks when one is away, and deletes one.
 - The planner adds a classroom and a gym.
+- The planner adds a Stundentafel and a class, and cannot delete the room of that class.
 - The planner writes and records feedback, and the admin reads, plays and deletes it.
 
 When a change adds or alters something a user can reach, add its flow to `flows/` as a function that clicks and reads the page the way the user does, and its file to `features/`. Wait with `until` for the state you expect, never with a fixed sleep. Do not import the app's modules or set its model: that is what the tests in `frontend/src/` do.
@@ -60,6 +61,7 @@ Each run writes `target/verify/<time>/`, which git ignores:
 - `times.png`: the lesson times
 - `teachers.png`: the teachers, with one open
 - `rooms.png`: the rooms, with one open
+- `curricula.png`, `classes.png`: the Stundentafeln and the classes, with one open
 - `feedback-*.png`: the dialog while it records and after it, and the page where the admin reads it
 - `delete-school.png`: the question before a school is deleted
 - `landing.png`: what a visitor sees
