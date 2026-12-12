@@ -5,7 +5,7 @@ python    = "3.14"
 rust      = { version = "1.100", components = "rustfmt,clippy" }
 cargo-deny = "latest"
 "aqua:nextest-rs/nextest/cargo-nextest" = "latest"
-"ubi:bnjbvr/cargo-machete" = "latest"
+"github:bnjbvr/cargo-machete" = "latest"
 bun       = "latest"
 lefthook  = "latest"
 cocogitto = "latest"
