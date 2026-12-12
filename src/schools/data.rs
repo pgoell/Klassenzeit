@@ -24,6 +24,17 @@ SELECT json_build_object(
                                  ORDER BY name COLLATE "de-x-icu", id), '[]')
         FROM subjects WHERE school = $1
     ),
+    'rooms', (
+        SELECT coalesce(json_agg(json_build_object(
+            'id', id, 'name', name, 'units_at_once', units_at_once,
+            'subjects', (
+                SELECT coalesce(json_agg(subject ORDER BY subjects.name COLLATE "de-x-icu"), '[]')
+                FROM subject_rooms JOIN subjects ON subjects.id = subject
+                WHERE room = rooms.id
+            )
+        ) ORDER BY name COLLATE "de-x-icu", id), '[]')
+        FROM rooms WHERE school = $1
+    ),
     'teachers', (
         SELECT coalesce(json_agg(json_build_object(
             'id', id, 'name', name, 'short', short,

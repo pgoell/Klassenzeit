@@ -5,6 +5,7 @@
 
 mod data;
 mod feedback;
+mod rooms;
 mod subjects;
 mod teachers;
 mod times;
@@ -50,6 +51,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
         )
         .merge(data::routes())
         .merge(feedback::routes())
+        .merge(rooms::routes())
         .merge(subjects::routes())
         .merge(teachers::routes())
         .merge(times::routes())

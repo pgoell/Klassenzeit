@@ -1,4 +1,5 @@
 mod feedback;
+mod rooms;
 mod subjects;
 mod teachers;
 mod times;

@@ -38,14 +38,29 @@ export const Teacher = Schema.Struct({
   absences: Schema.Array(Absence),
 });
 
+export const Room = Schema.Struct({
+  id: Schema.Number,
+  name: Schema.String,
+  /** How many classes can have a lesson in it at the same time. */
+  units_at_once: Schema.Number,
+  /** Empty for an ordinary classroom. */
+  subjects: Schema.Array(Schema.Number),
+});
+
 export const Data = Schema.Struct({
   subjects: Schema.Array(Subject),
+  rooms: Schema.Array(Room),
   teachers: Schema.Array(Teacher),
   term: Schema.NullOr(Term),
 });
 
 /** What a school has a list of, and why the server may not take one. */
 const kinds = {
+  rooms: {
+    404: "Diesen Raum oder ein Fach gibt es nicht mehr. Bitte laden Sie die Seite neu.",
+    409: "Einen Raum mit diesem Namen gibt es schon.",
+    422: "Bitte prüfen Sie die Angaben. Der Name darf höchstens 200 Zeichen haben.",
+  },
   teachers: {
     404: "Diese Lehrkraft, ein Fach oder eine Stunde gibt es nicht mehr. Bitte laden Sie die Seite neu.",
     409: "Dieses Kürzel hat schon eine andere Lehrkraft.",
