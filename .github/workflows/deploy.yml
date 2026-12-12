@@ -1,0 +1,86 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - .github/workflows/deploy.yml
+      - Cargo.toml
+      - Cargo.lock
+      - src/**
+      - frontend/**
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/pgoell/klassenzeit:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build
+        run: >-
+          docker build
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          --tag "$IMAGE" .
+      - name: Answers the health route and serves the page
+        run: |
+          docker run -d --name klassenzeit -p 127.0.0.1:3000:3000 "$IMAGE"
+          if curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/api/health \
+            && curl -fsS http://127.0.0.1:3000/ | grep -q '<div id="app">'; then
+            exit 0
+          fi
+          docker logs klassenzeit
+          exit 1
+      - name: Push
+        if: github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          docker push "$IMAGE"
+
+  deploy:
+    name: Deploy to klassenzeit.pgoell.com
+    needs: image
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: read
+    environment:
+      name: vps
+      url: https://klassenzeit.pgoell.com
+    steps:
+      - name: Send the commit and a token that pulls the image to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          install -d -m 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_SSH_KEY" >~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$DEPLOY_HOST" "$GITHUB_SHA" <<<"$GH_TOKEN"
+      - name: The site answers
+        run: curl -fsS --retry 10 --retry-all-errors --retry-delay 3 https://klassenzeit.pgoell.com/api/health

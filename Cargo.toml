@@ -7,3 +7,11 @@ publish = false
 
 [lints.clippy]
 cognitive_complexity = "deny"
+
+[dependencies]
+axum = "0.8.9"
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tower-http = { version = "0.7.1", features = ["fs"] }
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }
