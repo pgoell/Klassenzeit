@@ -1,7 +1,8 @@
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
-import { describe, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { assert, describe, it } from "@effect/vitest";
+import { Cause, Effect } from "effect";
+import { SchoolSettings } from "./admin/SchoolSettings.ts";
 import { SchoolPageNoDeps } from "./SchoolPage.ts";
 
 const email = "ada@example.com";
@@ -9,7 +10,7 @@ const lindenschule = { id: 1, name: "Lindenschule", state: "HE" as const, planne
 const answer = { email, admin: false, schools: [lindenschule] };
 
 describe("SchoolPage", () => {
-  it.effect("shows the school of the address", () =>
+  it.effect("shows planners the school of the address and no way to change it", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SchoolPageNoDeps, { email, id: 1 });
       s.loaded("schools", answer)
@@ -17,6 +18,17 @@ describe("SchoolPage", () => {
         .toExist()
         .expect(Locator.text("Hessen"))
         .toExist();
+      assert.throws(() => s.childFailure(SchoolSettings, Cause.die("shown")), /no child/);
+    }),
+  );
+
+  it.effect("lets the admin change the school", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SchoolPageNoDeps, { email, id: 1 });
+      s.loaded("schools", { ...answer, admin: true }).childFailure(
+        SchoolSettings,
+        Cause.die("shown"),
+      );
     }),
   );
 

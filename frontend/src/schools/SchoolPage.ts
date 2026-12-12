@@ -2,6 +2,7 @@ import { Component, Head } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { SchoolSettings } from "./admin/SchoolSettings.ts";
 import { GetSchools, Schools, states } from "./Schools.ts";
 import { SubjectList } from "./subjects/SubjectList.ts";
 
@@ -39,6 +40,7 @@ export const SchoolPageNoDeps = Html.component({
       .children(
         h.h1(school.name),
         h.p.class("state").children(states[school.state]),
+        result.value.admin && SchoolSettings(h, { props: { school } }),
         SubjectList(h, { props: { school: id } }),
       );
   },

@@ -291,6 +291,7 @@ async function schools(view: Bun.WebView) {
   expect("forms a planner sees", await view.evaluate("document.querySelectorAll('.start form').length"), 0);
   await pictures("planner");
   await subjects(view, "the planner", ["Musik"]);
+  expect("buttons a planner sees to change the school", await view.evaluate("document.querySelectorAll('.actions').length"), 0);
 
   await view.evaluate("fetch('/api/session', { method: 'DELETE' }).then(() => dispatchEvent(new Event('focus')))");
   await shows("header .button", "Anmelden");
@@ -306,6 +307,27 @@ async function schools(view: Bun.WebView) {
   await shows(`${school} li`, planner);
   await view.click(`${school} li button`);
   await shows(`${school} .planners p`, "Noch plant niemand");
+
+  await view.click(`${school} h2 a`);
+  await shows(".actions", "Schule bearbeiten");
+  await view.click(".actions button");
+  await shows(".school form h2", "Schule bearbeiten");
+  await pictures("edit-school");
+  await view.evaluate("document.querySelector('.school form input').select()");
+  await view.type("Talschule");
+  await view.press("Enter");
+  await shows("h1", "Talschule");
+  await shows(".actions", "Schule bearbeiten");
+  await view.click(".actions button:last-child");
+  await shows(".confirm", "Talschule mit allen Fächern löschen?");
+  await pictures("delete-school");
+  await view.click(".confirm button");
+  await shows("h1", "Talschule");
+  await view.click(".actions button:last-child");
+  await shows(".confirm", "Talschule mit allen Fächern löschen?");
+  await view.click(".confirm button:last-child");
+  await until("the start page after deleting the school", async () => (await view.evaluate<boolean>("location.pathname === '/' && !!document.querySelector('.schools') && document.querySelectorAll('.schools section').length === 1")) || undefined);
+  note("ok    deleting the school ends on the start page, where it is gone");
   await logOut();
 }
 

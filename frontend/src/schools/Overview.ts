@@ -3,8 +3,8 @@ import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { AppRoute } from "../routes.ts";
-import { NewSchool } from "./admin/NewSchool.ts";
 import { Planners } from "./admin/Planners.ts";
+import { SchoolForm } from "./admin/SchoolForm.ts";
 import { GetSchools, Schools, states } from "./Schools.ts";
 
 /** The start page's schools: the own ones, or all of them with their planners for the admin. */
@@ -43,7 +43,13 @@ export const OverviewNoDeps = Html.component({
             admin && Planners(h, { key: `${school.id}`, props: { school } }),
           ),
       ),
-      admin && h.section.key("new").children(NewSchool(h, {})),
+      admin &&
+        h.section.key("new").children(
+          SchoolForm(h, {
+            props: { school: null },
+            onEmit: { Saved: () => undefined, Cancelled: () => undefined },
+          }),
+        ),
     );
   },
 });

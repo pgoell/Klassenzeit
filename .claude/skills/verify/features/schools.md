@@ -5,6 +5,8 @@ The start page of people who are logged in shows their school. The admin sees al
 ## Sub-features
 
 - `create-school` takes a name and a state.
+- `edit-school` changes the name and the state, on the page of the school.
+- `delete-school` deletes a school and everything in it, after a second click.
 - `planners` adds an account by its address, or removes it.
 - `own-school` shows planners their schools. The name leads to the [page of the school](./subjects.md).
 - `no-school` tells everyone else that their account belongs to no school.
@@ -23,8 +25,10 @@ Preconditions: none. Each run makes its own admin and planner, see [Accounts](./
 - **Add.** As the admin, add the address again. It shows under the school.
 - **Own school.** As the planner, the start page shows the school and no form.
 - **Remove.** As the admin, click "Entfernen". Nobody plans for the school any more.
-- **Proof.** `admin.png`, `planner.png` and `no-school.png`, each also with `-phone`.
+- **Edit.** As the admin, open the school and click "Schule bearbeiten". Enter another name: the heading shows it.
+- **Delete.** Click "Schule löschen". "Behalten" leaves everything as it is. "Endgültig löschen" leads to the start page, where the school is gone.
+- **Proof.** `edit-school.png`, `delete-school.png`, `admin.png`, `planner.png` and `no-school.png`, each also with `-phone`.
 
 ## Gotchas
 
-- A school cannot be renamed or deleted in the app yet.
+- Deleting a school deletes its subjects too. The accounts of its planners stay.

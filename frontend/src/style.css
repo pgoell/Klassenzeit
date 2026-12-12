@@ -371,6 +371,17 @@ select[aria-invalid] {
   max-width: 40rem;
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.confirm {
+  display: grid;
+  gap: 1rem;
+}
+
 .school h1 {
   font-size: clamp(2rem, 5vw, 3rem);
   overflow-wrap: anywhere;
