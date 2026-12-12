@@ -7,40 +7,52 @@ description: Run a change in the real klassenzeit and keep evidence that it work
 
 Passing tests are not this. To verify is to run what you changed the way its user will, and to keep what you saw.
 
-<!-- Fill in the five sections below for klassenzeit once it has
-something to start, or let the pstack skill create-verification-skill write
-them in place of this file, keeping Rules. Then run this skill three times
-from a clean checkout: all three runs must give the same result in under a
-minute. Then delete this comment and "Not filled in yet". -->
-
-## Not filled in yet
-
-Until the sections below are filled in: run `mise run test`, and write "verify skill not filled in" under "Not checked" in the pull request.
+The app today is a binary that prints its name and a counter page. `features/README.md` lists what a user can reach and how to drive it.
 
 ## Launch
 
-<!-- The one command that starts the app from a clean checkout, on dev data
-only, and how to tell it is up: a port, a log line, a health URL. -->
+From the repo root, after `mise install` and `mise run install`:
+
+```sh
+mise exec -- bun .claude/skills/verify/drive.ts
+```
+
+This one command launches, checks, drives every flow in the feature map, keeps the evidence and cleans up. It takes a few seconds, exits 0 when every line says `ok`, and exits 1 with a `FAIL` line otherwise. It needs Google Chrome or Chromium on the machine, and there is no data or login to set up.
+
+Each run takes a free port and its own headless Chrome, so runs can go side by side, and none touches a dev server or browser that is already open. The app is ready when `#app p` is on the page. Vite answers before that.
+
+To look around by hand, start `mise run fe:dev -- --host 127.0.0.1 --port <free port> --strictPort`.
 
 ## Doctor
 
-<!-- One read-only check that says whether a running instance is worth
-driving: the process is up, it is this build, the port is ours. -->
+```sh
+mise exec -- bun .claude/skills/verify/drive.ts --doctor
+```
+
+It starts Vite from this checkout, checks the page title and that the app renders with no console error, prints the commit (`-dirty` with uncommitted changes), and stops. Run it first when anything looks off. `vite.log` and `vite.err.log` in the evidence folder say why a server did not start.
 
 ## Drive
 
-<!-- How to reach a change the way its user does: a CLI call, an HTTP request,
-a browser flow, a script. Then the flows that must always work, one line each:
-the steps and the result to expect. -->
+The flows that must always work are the functions `cli` and `counter` in `drive.ts`:
+
+- `target/debug/klassenzeit` prints `klassenzeit` and exits 0.
+- The page starts at 0, and `+` and `-` move the count by one, below zero too.
+
+When a change adds or alters something a user can reach, add its flow to `drive.ts` as a function that clicks and reads the page the way the user does, and its file to `features/`. Wait with `until` for the state you expect, never with a fixed sleep. Do not import the app's modules or set its model: that is what the tests in `frontend/src/` do.
 
 ## Evidence
 
-<!-- What to keep from a run: the command and its output, a screenshot, a log
-line. It goes under Testing in the pull request. -->
+Each run writes `target/verify/<time>/`, which git ignores:
+
+- `transcript.txt`: the commit and each step with the value it read
+- `counter.png`: the page after `+ + -`, so it shows 1
+- `vite.log`, `vite.err.log`: the dev server
+
+Put the command and the transcript under Testing in the pull request. Open the screenshot yourself before you claim how something looks.
 
 ## Cleanup
 
-<!-- How to stop what Launch started, and what to delete. Never the evidence. -->
+`drive.ts` stops the Vite process group and the Chrome it started, also after a failure, and leaves the evidence. Delete `target/verify/` when you no longer need it. Never stop Vite or Chrome by process name: another session may own it.
 
 ## Rules
 
