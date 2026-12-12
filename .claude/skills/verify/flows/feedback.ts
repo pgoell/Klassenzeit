@@ -22,6 +22,16 @@ export async function giveFeedback(view: Bun.WebView) {
   await shows(".popup .sound", "Aufnahme löschen");
   note("ok    closing the dialog ends the recording and keeps it");
   await pictures("feedback-recorded");
+  await view.evaluate("document.querySelector('footer a').click()");
+  await shows("h1", "Impressum");
+  await view.evaluate("history.back()");
+  await until("the page of the school", async () => (await view.evaluate<boolean>(`!!document.querySelector("${button}")`)) || undefined);
+  await view.click(button);
+  expect("words kept after another page", await view.evaluate("document.querySelector('.popup textarea').value"), words);
+  await press("Sprachnachricht aufnehmen");
+  await shows(".popup .recording", "Aufnahme beenden (0:01)");
+  await press("Aufnahme beenden (0:01)");
+  await shows(".popup .sound", "Aufnahme löschen");
   await press("Abschicken");
   await shows(".popup [role=status]", "Danke!");
   await view.press("Escape");
