@@ -2,7 +2,7 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
-import { Picks } from "../record/Picks.ts";
+import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Room } from "../SchoolData.ts";
 import { colourOf } from "../subjects/colour.ts";
@@ -63,7 +63,11 @@ export const RoomForm = Html.component({
         kind: "rooms",
         id: room?.id ?? null,
         title: room?.name ?? "Neuer Raum",
-        body: valid && { name: valid.name, units_at_once: Number(valid.unitsAtOnce), subjects },
+        body: valid && {
+          name: valid.name,
+          units_at_once: Number(valid.unitsAtOnce),
+          subjects: stillThere(subjects, data.subjects),
+        },
       },
       onEmit: {
         Submitted: () => RoomFormMessage.SubmittedPanel(),
