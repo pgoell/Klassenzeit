@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Schema } from "effect";
-import { School, Schools, SchoolsTag } from "../Schools.ts";
+import { School, Schools, SchoolsTag } from "../../Schools.ts";
 
 const AskButton = Html.ref("DeleteSchool.ask", "button");
 const KeepButton = Html.ref("DeleteSchool.keep", "button");

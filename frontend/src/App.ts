@@ -1,7 +1,7 @@
 import { Head, Router, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Schema } from "effect";
-import { Brand } from "./pages/Brand.ts";
+import { Brand } from "./pages/frame/Brand.ts";
 import { HomePage } from "./pages/HomePage.ts";
 import { DatenschutzPage } from "./pages/legal/DatenschutzPage.ts";
 import { ImpressumPage } from "./pages/legal/ImpressumPage.ts";

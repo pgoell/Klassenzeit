@@ -1,7 +1,7 @@
 import type { Html } from "@effect/ui/html";
 import { AppRoute } from "../routes.ts";
 import { colourOf } from "../schools/subjects/colour.ts";
-import { Brand } from "./Brand.ts";
+import { Brand } from "./frame/Brand.ts";
 
 const week = [
   ["Deutsch", "Deutsch", "Mathe", "Englisch", "Biologie"],

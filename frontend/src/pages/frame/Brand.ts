@@ -1,5 +1,5 @@
 import type { Html } from "@effect/ui/html";
-import { AppRoute } from "../routes.ts";
+import { AppRoute } from "../../routes.ts";
 
 const tiles = [
   { x: "1", y: "1", height: "12", opacity: "1" },

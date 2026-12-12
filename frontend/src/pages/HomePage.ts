@@ -1,16 +1,16 @@
 import { Command, Component, Head, Router, Subscription, UiSchema } from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
-import { Dialog } from "@effect/ui-kit";
 import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Accounts, GetSession, Purpose, SessionTag } from "../accounts/Accounts.ts";
 import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
 import { AppRoute } from "../routes.ts";
-import { Overview } from "../schools/Overview.ts";
+import { Overview } from "../schools/overview/Overview.ts";
 import { SchoolBar, SchoolPage } from "../schools/SchoolPage.ts";
-import { Avatar } from "./Avatar.ts";
-import { Brand } from "./Brand.ts";
+import { Avatar } from "./frame/Avatar.ts";
+import { Brand } from "./frame/Brand.ts";
+import { Popup } from "./frame/Popup.ts";
 import { Landing } from "./Landing.ts";
 import { LegalLinks } from "./legal/LegalLinks.ts";
 
@@ -129,38 +129,14 @@ export const HomePageNoDeps = Html.component({
             )
           : Landing(h),
       kind !== null &&
-        Dialog(h, {
+        Popup(h, {
           key: kind,
-          props: { open: true },
-          onEmit: {
-            RequestedOpen: () => undefined,
-            RequestedClose: () => HomePageMessage.RequestedCloseDialog(),
-            Settled: () => undefined,
-          },
-          view: (dialog) =>
-            h.div(
-              dialog
-                .portal(h.dialog)
-                ?.children(
-                  dialog.backdrop(h.div.class("backdrop")),
-                  dialog
-                    .viewport(h.div.class("viewport"))
-                    .children(
-                      dialog
-                        .popup(h.div.class("popup"))
-                        .children(
-                          dialog.title(h.h2).children(titles[kind]),
-                          kind === "login"
-                            ? LoginForm(h, {})
-                            : LinkForm(h, { props: { purpose: kind } }),
-                          LegalLinks(h),
-                          dialog
-                            .close(h.button.class("close").attr("aria-label", "Schließen"))
-                            .children("×"),
-                        ),
-                    ),
-                ),
-            ),
+          title: titles[kind],
+          children: [
+            kind === "login" ? LoginForm(h, {}) : LinkForm(h, { props: { purpose: kind } }),
+            LegalLinks(h),
+          ],
+          onClose: () => HomePageMessage.RequestedCloseDialog(),
         }),
     );
   },

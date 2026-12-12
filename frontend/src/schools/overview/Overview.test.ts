@@ -3,7 +3,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { Refused } from "../accounts/Api.ts";
+import { Refused } from "../../accounts/Api.ts";
 import { DeleteSchool, DeleteSchoolEvents } from "./admin/DeleteSchool.ts";
 import { SchoolForm, SchoolFormEvents } from "./admin/SchoolForm.ts";
 import { OverviewNoDeps } from "./Overview.ts";

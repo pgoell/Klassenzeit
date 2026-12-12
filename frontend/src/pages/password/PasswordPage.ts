@@ -4,7 +4,7 @@ import { Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Accounts, GetSession, Session, SessionTag } from "../../accounts/Accounts.ts";
 import { Field } from "../../accounts/Field.ts";
 import { AppRoute } from "../../routes.ts";
-import { Brand } from "../Brand.ts";
+import { Brand } from "../frame/Brand.ts";
 
 const Secret = Schema.Redacted(Schema.String);
 
