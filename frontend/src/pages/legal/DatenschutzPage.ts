@@ -51,7 +51,7 @@ export const DatenschutzPage = <M>(h: Html.H<M>) =>
 
     h.h2("Was Planende über Lehrkräfte eintragen"),
     h.p(
-      "Für einen Stundenplan tragen Planende Name, Kürzel, Deputat und Fächer der Lehrkräfte ein, und wann sie nicht da sind. Einen Grund für ein Deputat oder eine Abwesenheit fragt Klassenzeit nicht ab. Diese Angaben sehen die Planenden der Schule und ich. Sie bleiben, bis jemand sie oder die Schule löscht. Klassenzeit ist noch in der Erprobung. Bitte nehmen Sie deshalb erfundene Namen und Kürzel.",
+      "Für einen Stundenplan tragen Planende Name, Kürzel, Deputat und Fächer der Lehrkräfte ein, wann sie nicht da sind und welche Klasse sie leiten. Einen Grund für ein Deputat oder eine Abwesenheit fragt Klassenzeit nicht ab. Diese Angaben sehen die Planenden der Schule und ich. Sie bleiben, bis jemand sie oder die Schule löscht. Klassenzeit ist noch in der Erprobung. Bitte nehmen Sie deshalb erfundene Namen und Kürzel.",
     ),
 
     h.h2("Wenn Sie Feedback geben"),

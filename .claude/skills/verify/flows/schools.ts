@@ -101,7 +101,7 @@ export async function schools(view: Bun.WebView) {
   await shows(".schools tbody", "TalschuleHessenniemand");
   await view.click(".schools tbody tr button");
   await view.click(".edit > .plain");
-  await shows(".confirm", "Talschule mit allen Fächern löschen?");
+  await shows(".confirm", "Talschule mit allem löschen, was dort eingetragen ist?");
   await pictures("delete-school");
   await view.click(".confirm .button:last-child");
   await shows(".work", "Noch gibt es keine Schulen.");

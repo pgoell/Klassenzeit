@@ -987,6 +987,7 @@ legend {
     flex: 1 0 100%;
     order: 2;
     overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .row {
