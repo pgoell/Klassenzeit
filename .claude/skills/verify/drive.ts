@@ -74,6 +74,13 @@ function page(view: Bun.WebView) {
     },
     submit: () => view.click("button[type=submit]"),
     picture: async (name: string) => void (await Bun.write(join(evidence, name), await view.screenshot())),
+    /** The page as it is on a phone too, as `<name>-phone.png`. */
+    pictures: async (name: string) => {
+      for (const [suffix, width, height] of [["-phone", 390, 844], ["", 1280, 900]] as const) {
+        await view.resize(width, height);
+        await Bun.write(join(evidence, `${name}${suffix}.png`), await view.screenshot());
+      }
+    },
   };
 }
 
@@ -126,7 +133,6 @@ async function accounts(view: Bun.WebView) {
   await shows(`.avatar[title="${email}"] + button`, "Abmelden");
   await view.navigate(url);
   await shows(`.avatar[title="${email}"] + button`, "Abmelden");
-  await counter(view);
 
   await view.click("header button");
   await shows("header .button", "Anmelden");
@@ -184,26 +190,72 @@ async function guessing() {
   expect("20 wrong passwords, then one more", `${new Set(answers.slice(0, 20)).size === 1 && answers[0]} ${answers[20]}`, "401 429");
 }
 
-async function counter(view: Bun.WebView) {
-  const count = () => view.evaluate<string>("document.querySelector('#app div p:has(+ button)').textContent");
-  const press = async (label: "+" | "-", wanted: string) => {
-    const before = await count();
-    await view.click(label === "-" ? "#app p + button" : "#app p + button + button");
-    const after = await until(`count changes after ${label}`, async () => {
-      const now = await count();
-      return now === before ? undefined : now;
-    }, 3_000);
-    expect(`count after ${label}`, after, wanted);
+const admin = `admin-${Date.now()}@example.com`;
+
+/** A school from its creation by the admin until its planner is gone again. */
+async function schools(view: Bun.WebView) {
+  const { fill, pictures, shows, submit } = page(view);
+  const planner = `lena-${Date.now()}@example.com`;
+  const school = ".schools section:first-child";
+  const signUp = async (email: string) => {
+    await view.navigate(new URL("/signup", url).href);
+    await fill("email", email);
+    await submit();
+    await view.navigate(await mailedLink(email, "Finish signing up"));
+    await fill("password", "correct horse battery");
+    await submit();
+    await shows(`.avatar[title="${email}"] + button`, "Abmelden");
+  };
+  const logIn = async (email: string) => {
+    await view.navigate(new URL("/login", url).href);
+    await fill("email", email);
+    await fill("password", "correct horse battery");
+    await submit();
+    await shows(`.avatar[title="${email}"] + button`, "Abmelden");
+  };
+  const logOut = async () => {
+    await view.click("header button");
+    await shows("header .button", "Anmelden");
   };
 
-  expect("button labels", await view.evaluate("[...document.querySelectorAll('#app p + button, #app p + button + button')].map((b) => b.textContent).join(' ')"), "- +");
-  expect("count at start", await count(), "0");
-  await press("+", "1");
-  await press("+", "2");
-  await press("-", "1");
-  await Bun.write(join(evidence, "counter.png"), await view.screenshot());
-  await press("-", "0");
-  await press("-", "-1");
+  await signUp(admin);
+  await shows(".schools h2", "Schule anlegen");
+  await view.click(".schools form button");
+  await shows(".schools [role=alert]", "Bitte geben Sie den Namen der Schule ein.");
+  await view.click(".schools input[type=text]");
+  await view.type("Lindenschule");
+  await view.evaluate(`(() => { const select = document.querySelector(".schools select"); select.value = "HE"; select.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await view.click(".schools form button");
+  await shows(`${school} h2`, "Lindenschule");
+  await shows(`${school} .state`, "Hessen");
+  await fill("email", planner);
+  await view.click(`${school} form button`);
+  await shows(`${school} [role=alert]`, "Zu dieser Adresse gibt es noch kein Konto.");
+  await logOut();
+
+  await signUp(planner);
+  await shows(".start", "Ihr Konto gehört noch zu keiner Schule.");
+  await pictures("no-school");
+  await logOut();
+
+  await logIn(admin);
+  await fill("email", planner);
+  await view.click(`${school} form button`);
+  await shows(`${school} li`, planner);
+  await pictures("admin");
+  await logOut();
+
+  await logIn(planner);
+  await shows(`${school} h2`, "Lindenschule");
+  expect("forms a planner sees", await view.evaluate("document.querySelectorAll('.start form').length"), 0);
+  await pictures("planner");
+  await logOut();
+
+  await logIn(admin);
+  await shows(`${school} li`, planner);
+  await view.click(`${school} li button`);
+  await shows(`${school} .planners p`, "Noch plant niemand");
+  await logOut();
 }
 
 const mailbox = "http://127.0.0.1:58025";
@@ -221,7 +273,7 @@ const psql = (sql: string) => run("docker", "compose", "exec", "-T", "postgres",
 psql(`CREATE DATABASE ${database}`);
 const server = Bun.spawn(["target/debug/klassenzeit"], {
   cwd: root,
-  env: { ...process.env, KLASSENZEIT_ADDR: `127.0.0.1:${port}`, KLASSENZEIT_URL: url.slice(0, -1), DATABASE_URL: new URL(database, process.env.DATABASE_URL).href },
+  env: { ...process.env, KLASSENZEIT_ADDR: `127.0.0.1:${port}`, KLASSENZEIT_URL: url.slice(0, -1), KLASSENZEIT_ADMIN: admin, DATABASE_URL: new URL(database, process.env.DATABASE_URL).href },
   stdout: Bun.file(join(evidence, "server.log")),
   stderr: Bun.file(join(evidence, "server.err.log")),
 });
@@ -246,6 +298,7 @@ try {
   if (!doctorOnly) {
     await http(url);
     await accounts(view);
+    await schools(view);
     await guessing();
   }
   expect("errors in the page console", pageErrors.join("\n"), "");

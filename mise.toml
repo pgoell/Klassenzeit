@@ -19,6 +19,7 @@ KLASSENZEIT_WEB       = "frontend/dist"
 KLASSENZEIT_URL       = "http://127.0.0.1:3000"
 KLASSENZEIT_SMTP      = "smtp://127.0.0.1:51025"
 KLASSENZEIT_MAIL_FROM = "Klassenzeit <noreply@klassenzeit.localhost>"
+KLASSENZEIT_ADMIN     = "admin@example.com"
 
 [tasks.services]
 description = "Start the dev database and the mailbox at http://127.0.0.1:58025"

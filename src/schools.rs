@@ -1,0 +1,216 @@
+//! Schools, and the accounts that plan for them.
+//!
+//! One account is the admin's, by its address in the settings. Only the admin creates
+//! schools and says who plans for them. Planners see their own schools.
+
+use std::error::Error;
+
+use axum::{
+    Json, Router,
+    extract::{FromRef, FromRequestParts, Path, State},
+    http::{StatusCode, request::Parts},
+    response::{IntoResponse, Response},
+    routing::{delete, get, post},
+};
+use serde::{Deserialize, Serialize};
+use sqlx::{PgPool, types};
+
+use crate::{
+    Config,
+    accounts::{self, Account},
+};
+
+#[derive(Clone)]
+struct Schools {
+    db: PgPool,
+    admin: String,
+}
+
+impl FromRef<Schools> for PgPool {
+    fn from_ref(schools: &Schools) -> Self {
+        schools.db.clone()
+    }
+}
+
+pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
+    let admin = accounts::address(&config.admin).ok_or("the admin's address is no address")?;
+    Ok(Router::new()
+        .route("/schools", get(list).post(create))
+        .route("/schools/{school}/planners", post(add_planner))
+        .route(
+            "/schools/{school}/planners/{account}",
+            delete(remove_planner),
+        )
+        .with_state(Schools {
+            db: config.database.clone(),
+            admin,
+        }))
+}
+
+/// Proof that the admin is asking. A handler that takes it answers nobody else.
+struct Admin;
+
+impl FromRequestParts<Schools> for Admin {
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut Parts, schools: &Schools) -> Result<Self, Response> {
+        let account = Account::from_request_parts(parts, schools).await?;
+        if account.email == schools.admin {
+            Ok(Self)
+        } else {
+            Err(StatusCode::FORBIDDEN.into_response())
+        }
+    }
+}
+
+fn internal(error: sqlx::Error) -> StatusCode {
+    eprintln!("schools: {error}");
+    StatusCode::INTERNAL_SERVER_ERROR
+}
+
+/// The German states, by the codes of ISO 3166-2.
+#[derive(Deserialize, Serialize, sqlx::Type)]
+#[sqlx(type_name = "text")]
+enum FederalState {
+    BW,
+    BY,
+    BE,
+    BB,
+    HB,
+    HH,
+    HE,
+    MV,
+    NI,
+    NW,
+    RP,
+    SL,
+    SN,
+    ST,
+    SH,
+    TH,
+}
+
+#[derive(Deserialize, Serialize)]
+struct Planner {
+    id: i64,
+    email: String,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct School {
+    id: i64,
+    name: String,
+    state: FederalState,
+    /// Empty for planners: only the admin sees addresses.
+    planners: types::Json<Vec<Planner>>,
+}
+
+#[derive(Serialize)]
+struct Overview {
+    /// Whose answer this is. Another tab may have logged someone else in.
+    email: String,
+    admin: bool,
+    schools: Vec<School>,
+}
+
+async fn list(
+    State(Schools { db, admin }): State<Schools>,
+    account: Account,
+) -> Result<Json<Overview>, StatusCode> {
+    let admin = account.email == admin;
+    let schools = sqlx::query_as(
+        "SELECT schools.id, name, state,
+                coalesce(
+                    json_agg(json_build_object('id', accounts.id, 'email', email) ORDER BY email)
+                        FILTER (WHERE $1 AND accounts.id IS NOT NULL),
+                    '[]'
+                ) AS planners
+         FROM schools
+         LEFT JOIN members ON school = schools.id
+         LEFT JOIN accounts ON accounts.id = account
+         WHERE $1 OR account = $2
+         GROUP BY schools.id
+         ORDER BY name, schools.id",
+    )
+    .bind(admin)
+    .bind(account.id)
+    .fetch_all(&db)
+    .await
+    .map_err(internal)?;
+    Ok(Json(Overview {
+        email: account.email,
+        admin,
+        schools,
+    }))
+}
+
+#[derive(Deserialize)]
+struct NewSchool {
+    name: String,
+    state: FederalState,
+}
+
+async fn create(
+    _: Admin,
+    State(Schools { db, .. }): State<Schools>,
+    Json(school): Json<NewSchool>,
+) -> Result<StatusCode, StatusCode> {
+    let name = school.name.trim();
+    if name.is_empty() || name.chars().count() > 200 || name.contains(char::is_control) {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    sqlx::query("INSERT INTO schools (name, state) VALUES ($1, $2)")
+        .bind(name)
+        .bind(school.state)
+        .execute(&db)
+        .await
+        .map_err(internal)?;
+    Ok(StatusCode::CREATED)
+}
+
+#[derive(Deserialize)]
+struct NewPlanner {
+    email: String,
+}
+
+/// Answers 404 when there is no such school, or no account with the address. Only the
+/// admin learns that. The update that changes nothing makes a planner who is already
+/// there count as a row too.
+async fn add_planner(
+    _: Admin,
+    State(Schools { db, .. }): State<Schools>,
+    Path(school): Path<i64>,
+    Json(planner): Json<NewPlanner>,
+) -> Result<StatusCode, StatusCode> {
+    let email = accounts::address(&planner.email).ok_or(StatusCode::UNPROCESSABLE_ENTITY)?;
+    let added = sqlx::query(
+        "INSERT INTO members (school, account)
+         SELECT schools.id, accounts.id FROM schools, accounts
+         WHERE schools.id = $1 AND email = $2
+         ON CONFLICT (school, account) DO UPDATE SET account = excluded.account",
+    )
+    .bind(school)
+    .bind(email)
+    .execute(&db)
+    .await
+    .map_err(internal)?
+    .rows_affected();
+    if added == 0 {
+        return Err(StatusCode::NOT_FOUND);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn remove_planner(
+    _: Admin,
+    State(Schools { db, .. }): State<Schools>,
+    Path((school, account)): Path<(i64, i64)>,
+) -> Result<StatusCode, StatusCode> {
+    sqlx::query("DELETE FROM members WHERE school = $1 AND account = $2")
+        .bind(school)
+        .bind(account)
+        .execute(&db)
+        .await
+        .map_err(internal)?;
+    Ok(StatusCode::NO_CONTENT)
+}

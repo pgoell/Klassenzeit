@@ -19,6 +19,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         url: setting("KLASSENZEIT_URL")?,
         smtp: setting("KLASSENZEIT_SMTP")?,
         mail_from: setting("KLASSENZEIT_MAIL_FROM")?,
+        admin: setting("KLASSENZEIT_ADMIN")?,
     };
     let app = klassenzeit::app(&config).await?;
     let mut terminate = signal(SignalKind::terminate())?;

@@ -12,16 +12,18 @@ use std::{error::Error, net::IpAddr, sync::Arc, time::Duration};
 
 use axum::{
     Json, Router,
-    extract::State,
-    http::{HeaderMap, StatusCode},
+    extract::{FromRef, FromRequestParts, State},
+    http::{HeaderMap, StatusCode, request::Parts},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
 use axum_extra::extract::cookie::{Cookie, CookieJar, SameSite};
 use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
 
 use crate::Config;
 use mail::Mailer;
+pub use mail::address;
 use password::Passwords;
 use store::{DAY, HOUR, Limit, Store};
 
@@ -278,13 +280,37 @@ struct Session {
 }
 
 async fn session(State(accounts): Shared, jar: CookieJar) -> Result<Json<Session>, Failure> {
+    let Account { email, .. } = logged_in(&accounts.store, &jar).await?;
+    Ok(Json(Session { email }))
+}
+
+/// The account that is asking. A handler that takes it answers 401 without a session.
+pub struct Account {
+    pub id: i64,
+    pub email: String,
+}
+
+impl<S: Sync> FromRequestParts<S> for Account
+where
+    PgPool: FromRef<S>,
+{
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Response> {
+        let store = Store(PgPool::from_ref(state));
+        logged_in(&store, &CookieJar::from_headers(&parts.headers))
+            .await
+            .map_err(Failure::into_response)
+    }
+}
+
+async fn logged_in(store: &Store, jar: &CookieJar) -> Result<Account, Failure> {
     let cookie = jar.get(SESSION_COOKIE).ok_or(Failure::NoSession)?;
-    let email = accounts
-        .store
+    let (id, email) = store
         .session(cookie.value())
         .await?
         .ok_or(Failure::NoSession)?;
-    Ok(Json(Session { email }))
+    Ok(Account { id, email })
 }
 
 async fn log_out(

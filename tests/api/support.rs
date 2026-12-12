@@ -40,6 +40,7 @@ impl World {
             url: "https://klassenzeit.test".into(),
             smtp: format!("smtp://{}", smtp.local_addr().unwrap()),
             mail_from: "Klassenzeit <noreply@klassenzeit.test>".into(),
+            admin: " Admin@example.com".into(),
         };
         let mails = Arc::default();
         tokio::spawn(receive_mails(smtp, Arc::clone(&mails)));

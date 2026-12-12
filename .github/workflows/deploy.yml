@@ -52,6 +52,7 @@ jobs:
             -e KLASSENZEIT_URL=http://127.0.0.1:3000 \
             -e KLASSENZEIT_SMTP=smtp://127.0.0.1:51025 \
             -e "KLASSENZEIT_MAIL_FROM=Klassenzeit <noreply@klassenzeit.localhost>" \
+            -e KLASSENZEIT_ADMIN=admin@example.com \
             "$IMAGE"
           if curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://127.0.0.1:3000/api/health \
             && curl -fsS http://127.0.0.1:3000/ | grep -q '<div id="app">'; then

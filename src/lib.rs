@@ -1,6 +1,7 @@
 //! Timetabler for schools
 
 mod accounts;
+mod schools;
 
 use std::{error::Error, path::PathBuf};
 
@@ -25,6 +26,8 @@ pub struct Config {
     pub smtp: String,
     /// The sender of every mail, such as `Klassenzeit <noreply@example.com>`.
     pub mail_from: String,
+    /// The address of the account that creates schools and says who plans for them.
+    pub admin: String,
 }
 
 /// Serves the API under `/api` and the built frontend everywhere else.
@@ -38,9 +41,10 @@ pub struct Config {
 ///
 /// # Errors
 ///
-/// When a migration fails, or the mail settings do not parse.
+/// When a migration fails, or the mail settings or the admin's address do not parse.
 pub async fn app(config: &Config) -> Result<Router, Box<dyn Error>> {
     let api = accounts::routes(config)?
+        .merge(schools::routes(config)?)
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
     sqlx::migrate!()
