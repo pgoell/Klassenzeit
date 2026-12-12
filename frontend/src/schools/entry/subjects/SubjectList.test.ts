@@ -2,7 +2,7 @@ import { HtmlCommand } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
-import { Refused } from "../../accounts/Api.ts";
+import { Refused } from "../../../accounts/Api.ts";
 import { SubjectForm, SubjectFormEvents } from "./SubjectForm.ts";
 import { RemoveSubject, SubjectListMessage, SubjectListNoDeps } from "./SubjectList.ts";
 

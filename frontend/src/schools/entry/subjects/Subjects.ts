@@ -1,7 +1,7 @@
 import { Query } from "@effect/ui";
 import { Context, Effect, Layer, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
-import { Api, Refused } from "../../accounts/Api.ts";
+import { Api, Refused } from "../../../accounts/Api.ts";
 
 export const Subject = Schema.Struct({ id: Schema.Number, name: Schema.String });
 

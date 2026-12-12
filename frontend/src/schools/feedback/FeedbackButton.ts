@@ -187,7 +187,7 @@ export const FeedbackButtonNoDeps = Html.component({
     model.doing === "recording" && Subscription.make("clock", clockTicks),
   ],
   view: (h, { open, doing, words, recording, seconds, error }) =>
-    h.div(
+    h.div.class("voice").children(
       h.button
         .class("button quiet")
         .on("click", FeedbackButtonMessage.ClickedOpen())

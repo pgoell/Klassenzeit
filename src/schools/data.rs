@@ -1,0 +1,57 @@
+//! Everything a school has entered, in one answer. It is small, and most pages need most of
+//! it: a teacher has subjects, a class has a room.
+
+use axum::{
+    Router,
+    extract::State,
+    http::{StatusCode, header::CONTENT_TYPE},
+    response::IntoResponse,
+    routing::get,
+};
+use sqlx::PgPool;
+
+use super::{Planning, Schools, internal};
+
+pub(super) fn routes() -> Router<Schools> {
+    Router::new().route("/schools/{school}/data", get(data))
+}
+
+/// The lesson times are the same on most days, so weekdays with the same time share a row.
+const DATA: &str = r#"
+SELECT json_build_object(
+    'subjects', (
+        SELECT coalesce(json_agg(json_build_object('id', id, 'name', name)
+                                 ORDER BY name COLLATE "de-x-icu", id), '[]')
+        FROM subjects WHERE school = $1
+    ),
+    'term', (
+        SELECT json_build_object(
+            'starts', starts,
+            'ends', ends,
+            'periods', (
+                SELECT coalesce(json_agg(period ORDER BY number, starts), '[]')
+                FROM (
+                    SELECT number, to_char(starts, 'HH24:MI') AS starts,
+                           to_char(ends, 'HH24:MI') AS ends,
+                           json_agg(weekday ORDER BY weekday) AS weekdays
+                    FROM periods WHERE term = terms.id
+                    GROUP BY number, periods.starts, periods.ends
+                ) AS period
+            )
+        )
+        FROM terms WHERE school = $1
+    )
+)::text
+"#;
+
+async fn data(
+    Planning { school }: Planning,
+    State(db): State<PgPool>,
+) -> Result<impl IntoResponse, StatusCode> {
+    let data: String = sqlx::query_scalar(DATA)
+        .bind(school)
+        .fetch_one(&db)
+        .await
+        .map_err(internal)?;
+    Ok(([(CONTENT_TYPE, "application/json")], data))
+}

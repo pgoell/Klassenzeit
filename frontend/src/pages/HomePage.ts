@@ -6,6 +6,7 @@ import { Accounts, GetSession, Purpose, SessionTag } from "../accounts/Accounts.
 import { LinkForm } from "../accounts/LinkForm.ts";
 import { LoginForm } from "../accounts/LoginForm.ts";
 import { AppRoute } from "../routes.ts";
+import { Place } from "../schools/SchoolPage.ts";
 import { Brand } from "./frame/Brand.ts";
 import { Popup } from "./frame/Popup.ts";
 import { Landing } from "./Landing.ts";
@@ -64,7 +65,7 @@ export const HomePageNoDeps = Html.component({
   name: "HomePage",
   props: Schema.Struct({
     dialog: Schema.NullOr(DialogKind),
-    school: Schema.optionalKey(Schema.Number),
+    school: Schema.optionalKey(Place),
     feedback: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Struct({ error: Schema.String }),

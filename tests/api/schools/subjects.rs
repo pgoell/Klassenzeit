@@ -1,24 +1,16 @@
 use crate::{
-    schools::{ADA, ADMIN, BOB, add, school, send, world},
+    schools::{ADA, ADMIN, BOB, send, world},
     support::World,
 };
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-/// Two schools, the first planned by Ada and the second by Bob, as the paths of their
-/// subjects.
+/// The paths of the subjects of two schools.
 async fn schools(world: &World) -> [String; 2] {
-    let mut paths = [(); 2].map(|()| String::new());
-    for (path, (name, planner)) in paths
-        .iter_mut()
-        .zip([("Lindenschule", ADA), ("Bergschule", BOB)])
-    {
-        let planners = school(world, name).await;
-        assert_eq!(add(world, &planners, planner).await, StatusCode::NO_CONTENT);
-        *path = planners.replace("planners", "subjects");
-    }
-    paths
+    super::schools(world)
+        .await
+        .map(|school| format!("{school}/subjects"))
 }
 
 async fn create(world: &World, who: &str, subjects: &str, name: &str) -> StatusCode {
