@@ -50,6 +50,7 @@ h2 {
 
 input,
 select,
+textarea,
 button {
   font: inherit;
   color: inherit;
@@ -271,7 +272,8 @@ label {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0 0.75rem;
@@ -279,6 +281,11 @@ select {
   border-radius: 2px;
   background: var(--ground);
   font-size: 1rem;
+}
+
+textarea {
+  padding-block: 0.6rem;
+  resize: vertical;
 }
 
 input[aria-invalid],
@@ -446,7 +453,7 @@ main:has(.app) {
   font-size: 0.94rem;
 }
 
-.head .button {
+.head .button:not(.button ~ .button) {
   margin-left: auto;
 }
 
@@ -644,6 +651,54 @@ main:has(.app) {
 
 .plain:hover {
   color: var(--ink);
+}
+
+audio {
+  display: block;
+  width: 100%;
+}
+
+.sound {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.recording::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+
+.feedback {
+  display: grid;
+  gap: 2rem;
+  max-width: 42rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  list-style: none;
+}
+
+.feedback li {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.words {
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 @media (max-width: 60rem) {

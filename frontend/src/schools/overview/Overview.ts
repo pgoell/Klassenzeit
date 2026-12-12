@@ -72,6 +72,11 @@ export const OverviewNoDeps = Html.component({
           h.h1("Schulen"),
           h.span.class("count").children(`${schools.length}`),
           admin &&
+            h.a
+              .class("button quiet")
+              .attr("href", AppRoute.print(AppRoute.Feedback()))
+              .children("Feedback"),
+          admin &&
             h.button
               .ref(AddButton)
               .class("button")

@@ -3,6 +3,7 @@
 //! One account is the admin's, by its address in the settings. Only the admin creates
 //! schools and says who plans for them. Planners see their own schools.
 
+mod feedback;
 mod subjects;
 
 use std::error::Error;
@@ -44,6 +45,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
             "/schools/{school}/planners/{account}",
             delete(remove_planner),
         )
+        .merge(feedback::routes())
         .merge(subjects::routes())
         .with_state(Schools {
             db: config.database.clone(),

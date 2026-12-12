@@ -9,6 +9,7 @@ export const AppRoute = Route.union({
   /** Mails link here, with the token after the `#`. */
   Password: Route.make("/password"),
   School: Route.make("/schools/:id", { params: { id: Schema.Number } }),
+  Feedback: Route.make("/feedback"),
   Impressum: Route.make("/impressum"),
   Datenschutz: Route.make("/datenschutz"),
   NotFound: Route.make("/*"),
