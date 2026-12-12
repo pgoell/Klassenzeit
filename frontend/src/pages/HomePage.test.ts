@@ -47,6 +47,8 @@ describe("HomePage", () => {
         .loaded("session", Option.some({ email: "ada@example.com" }))
         .expect(HtmlLocator.role("button", { name: "Abmelden" }))
         .toExist()
+        .expect(HtmlLocator.role("img", { name: "ada@example.com" }))
+        .toExist()
         .expect(HtmlLocator.role("dialog"))
         .toBeAbsent()
         .subscription("signedIn", HomePageMessage.RequestedCloseDialog())
