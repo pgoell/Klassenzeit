@@ -92,6 +92,10 @@ async function accounts(view: Bun.WebView) {
   const { fill, picture, shows, submit } = page(view);
   const email = `ada-${Date.now()}@example.com`;
   const open = (path: string) => view.navigate(new URL(path, url).href);
+  const startPage = async (after: string) => {
+    await until(`the start page after ${after}`, async () => (await view.evaluate<boolean>("!!document.querySelector('.who') && !document.querySelector('.popup') && location.pathname === '/'")) || undefined);
+    note(`ok    ${after} ends on the start page, logged in and with no dialog`);
+  };
 
   await picture("landing.png");
   await view.click(".hero .button");
@@ -151,7 +155,21 @@ async function accounts(view: Bun.WebView) {
   await picture("wrong-password.png");
   await fill("password", "staple battery horse");
   await submit();
+  await startPage("logging in");
+
+  for (const path of ["/login", "/signup"]) {
+    await open(path);
+    await startPage(`${path} while logged in`);
+  }
+  await open("/forgot");
+  await shows(".popup h2", "Passwort vergessen?");
   await shows(".who", email);
+  await picture("forgot-logged-in.png");
+  await view.click(".popup .aside a");
+  await startPage('"Zur Anmeldung" while logged in');
+  await view.click("header button");
+  await shows("header .button", "Anmelden");
+  expect("dialogs after logging out", await view.evaluate("document.querySelectorAll('.popup').length"), 0);
 }
 
 async function guessing() {

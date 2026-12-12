@@ -13,6 +13,7 @@ People sign up with an email address and a password, and recover the password by
 
 - Open the landing page and click "Registrieren" or "Anmelden". Each opens a dialog. "Passwort vergessen?" is in the login dialog.
 - `/signup`, `/login` and `/forgot` open the landing page with that dialog.
+- For people who are logged in, `/signup` and `/login` lead to their start page at `/`. `/forgot` opens its dialog over that page: it is how they change their password.
 
 ## Driving it with drive.ts
 
@@ -23,7 +24,8 @@ Preconditions: none. Each run uses a new address and reads its mails from the ma
 - **Log out.** Click "Abmelden". The landing page is back.
 - **Recover.** Enter the address at `/forgot`, open the new link, choose another password.
 - **Used link.** Open the first link again. It is refused.
-- **Log in.** The old password is refused, the new one works.
+- **Log in.** The old password is refused, the new one works. The address is `/` again and no dialog is left.
+- **Logged in.** Open `/login` and `/signup`: the start page shows, with no dialog, and the address becomes `/`. `/forgot` shows its dialog with the own address in the bar behind it, and "Zur Anmeldung" in it leads back to `/`. Logging out then opens no dialog.
 - **Guessing.** 20 wrong passwords get 401, the next one 429.
 
 ## Gotchas

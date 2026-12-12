@@ -51,6 +51,7 @@ Each run writes `target/verify/<time>/`, which git ignores:
 - `counter.png`: the page after `+ + -`, so it shows 1
 - `landing.png`: what a visitor sees
 - `sign-up.png`, `wrong-password.png`: two of the forms
+- `forgot-logged-in.png`: the dialog of `/forgot` over the page of a logged-in person
 - `server.log`, `server.err.log`: the server
 
 Put the command and the transcript under Testing in the pull request. Open the screenshot yourself before you claim how something looks.

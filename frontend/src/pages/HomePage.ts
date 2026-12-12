@@ -1,7 +1,7 @@
-import { Command, Component, Head, Router, UiSchema } from "@effect/ui";
+import { Command, Component, Head, Router, Subscription, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Dialog } from "@effect/ui-kit";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Option, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Accounts, GetSession, Purpose, SessionTag } from "../accounts/Accounts.ts";
 import { LinkForm } from "../accounts/LinkForm.ts";
@@ -44,6 +44,9 @@ const titles: Readonly<Record<typeof DialogKind.Type, string>> = {
   reset: "Passwort vergessen?",
 };
 
+const userOf = (session: AsyncResult.AsyncResult<typeof GetSession.success.Type, unknown>) =>
+  AsyncResult.isSuccess(session) ? Option.getOrNull(session.value) : null;
+
 /** The start page. Its address says which dialog is open, so a link can open one. */
 export const HomePageNoDeps = Html.component({
   name: "HomePage",
@@ -61,19 +64,26 @@ export const HomePageNoDeps = Html.component({
     SucceededLogOut: ($) => $.model,
     FailedLogOut: ($, { reason }) => $.evolve({ error: reason }),
   },
+  subscriptions: ({ props, queries }) => [
+    (props.dialog === "login" || props.dialog === "register") &&
+      userOf(queries.session) !== null &&
+      Subscription.make("signedIn", Stream.make(HomePageMessage.RequestedCloseDialog())),
+  ],
   head: ({ props }) => [
     Head.title(props.dialog === null ? "Klassenzeit" : `${titles[props.dialog]} · Klassenzeit`),
   ],
   view: (h, model) => {
-    const { dialog: kind } = h.props;
+    const { dialog } = h.props;
     const { session } = h.queries;
-    const user = AsyncResult.isSuccess(session) ? Option.getOrNull(session.value) : null;
+    const user = userOf(session);
+    const loading = AsyncResult.isInitial(session);
+    const kind = dialog === "reset" || (!loading && user === null) ? dialog : null;
     return h.div(
       AsyncResult.isFailure(session) &&
         h.p.class("notice").attr("role", "alert").children("Der Server antwortet nicht."),
-      kind === null && AsyncResult.isInitial(session)
+      loading
         ? h.header.class("bar").children(Brand(h))
-        : kind === null && user !== null
+        : user !== null
           ? h.div(
               h.header
                 .class("bar")

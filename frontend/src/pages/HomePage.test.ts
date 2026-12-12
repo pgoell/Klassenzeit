@@ -1,10 +1,10 @@
 import { Router } from "@effect/ui";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Dialog, DialogEvents } from "@effect/ui-kit/Dialog";
-import { describe, it } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option } from "effect";
 import { Refused } from "../accounts/Accounts.ts";
-import { HomePageNoDeps } from "./HomePage.ts";
+import { HomePageMessage, HomePageNoDeps } from "./HomePage.ts";
 
 describe("HomePage", () => {
   it.effect("invites visitors who are not logged in to register", () =>
@@ -36,6 +36,35 @@ describe("HomePage", () => {
         .childEmit(Dialog, "login", DialogEvents.RequestedClose({ reason: "escape-key" }))
         .expectExact(Router.Replace)
         .resolve(Router.Replace, "navigated");
+    }),
+  );
+
+  it.effect("sends people who are logged in from the login dialog to their start page", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(HomePageNoDeps, { dialog: "login" });
+      s.expect(HtmlLocator.role("dialog"))
+        .toBeAbsent()
+        .loaded("session", Option.some({ email: "ada@example.com" }))
+        .expect(HtmlLocator.role("button", { name: "Abmelden" }))
+        .toExist()
+        .expect(HtmlLocator.role("dialog"))
+        .toBeAbsent()
+        .subscription("signedIn", HomePageMessage.RequestedCloseDialog())
+        .expectExact(Router.Replace)
+        .resolve(Router.Replace, "navigated");
+    }),
+  );
+
+  it.effect("lets people who are logged in ask for a new password", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(HomePageNoDeps, { dialog: "reset" });
+      s.loaded("session", Option.some({ email: "ada@example.com" }))
+        .expect(HtmlLocator.role("button", { name: "Abmelden" }))
+        .toExist()
+        .childEmit(Dialog, "reset", DialogEvents.RequestedClose({ reason: "escape-key" }))
+        .expectExact(Router.Replace)
+        .resolve(Router.Replace, "navigated");
+      assert.deepStrictEqual(s.subscriptions, []);
     }),
   );
 });
