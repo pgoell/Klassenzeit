@@ -283,12 +283,20 @@ async function schools(view: Bun.WebView) {
   await view.click(`${school} form button`);
   await shows(`${school} li`, planner);
   await pictures("admin");
+  await subjects(view, "the admin", ["Sport", "Ökonomie", "Deutsch"]);
   await logOut();
 
   await logIn(planner);
   await shows(`${school} h2`, "Lindenschule");
   expect("forms a planner sees", await view.evaluate("document.querySelectorAll('.start form').length"), 0);
   await pictures("planner");
+  await subjects(view, "the planner", ["Musik"]);
+  await logOut();
+
+  const address = await view.evaluate<string>("location.href");
+  await signUp(`stranger-${Date.now()}@example.com`);
+  await view.navigate(address);
+  await shows(".start", "Diese Schule gibt es nicht, oder Ihr Konto gehört nicht zu ihr.");
   await logOut();
 
   await logIn(admin);
@@ -296,6 +304,45 @@ async function schools(view: Bun.WebView) {
   await view.click(`${school} li button`);
   await shows(`${school} .planners p`, "Noch plant niemand");
   await logOut();
+}
+
+/** From the start page to the first school: adds subjects, renames the last one there and deletes it. */
+async function subjects(view: Bun.WebView, who: string, names: string[]) {
+  const { pictures, shows } = page(view);
+  const listed = () => view.evaluate<string>("[...document.querySelectorAll('.rows span')].map((name) => name.textContent).join()");
+  const becomes = async (what: string, wanted: (now: string) => boolean) => {
+    note(`ok    ${who} ${what}: ${JSON.stringify(await until(`${who} ${what}`, async () => { const now = await listed(); return wanted(now) ? now : undefined; }))}`);
+  };
+  const focused = async (what: string, selector: string) => {
+    await until(`${what} has the focus`, async () => (await view.evaluate<boolean>(`!!document.activeElement?.matches(${JSON.stringify(selector)})`)) || undefined);
+    note(`ok    ${what} has the focus`);
+  };
+
+  await view.click(".schools section:first-child h2 a");
+  await shows("h1", "Lindenschule");
+  await shows(".subjects h2", "Fächer");
+  await until("the tab names the school", async () => (await view.evaluate<boolean>("document.title === 'Lindenschule · Klassenzeit'")) || undefined);
+  await view.click(".subjects > form input");
+  for (const name of names) {
+    await view.type(name);
+    await view.press("Enter");
+    await becomes(`adds ${name}`, (now) => now.split(",").includes(name));
+  }
+  await view.type(names[0]!);
+  await view.press("Enter");
+  await shows(".subjects > form [role=alert]", "Dieses Fach gibt es schon.");
+  await pictures(`subjects-${who.split(" ")[1]}`);
+
+  await view.click(".rows li:last-child button");
+  await focused("the input of the rename", ".rows input");
+  await view.evaluate("document.querySelector('.rows input').select()");
+  await view.type("Zeichnen");
+  await pictures(`rename-${who.split(" ")[1]}`);
+  await view.press("Enter");
+  await becomes("renames the last one", (now) => now.endsWith("Zeichnen"));
+  await focused("the button that started the rename", ".rows li:last-child button");
+  await view.click(".rows li:last-child button:last-child");
+  await becomes("deletes it", (now) => !now.includes("Zeichnen"));
 }
 
 const mailbox = "http://127.0.0.1:58025";

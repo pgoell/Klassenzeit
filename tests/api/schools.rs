@@ -4,13 +4,13 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 
-const ADMIN: &str = "admin@example.com";
-const ADA: &str = "ada@example.com";
-const BOB: &str = "bob@example.com";
+pub const ADMIN: &str = "admin@example.com";
+pub const ADA: &str = "ada@example.com";
+pub const BOB: &str = "bob@example.com";
 
 /// A world in which these three have an account and an open session each. Signing up is
 /// tested with the accounts.
-async fn world(db: PgPool) -> World {
+pub async fn world(db: PgPool) -> World {
     let world = World::new(db).await;
     for email in [ADMIN, ADA, BOB] {
         sqlx::query(
@@ -27,7 +27,7 @@ async fn world(db: PgPool) -> World {
     world
 }
 
-async fn send(world: &World, who: &str, method: Method, path: &str, body: Value) -> Answer {
+pub async fn send(world: &World, who: &str, method: Method, path: &str, body: Value) -> Answer {
     let cookie = format!("__Host-session={who}");
     world.send(method, path, body, &[("cookie", &cookie)]).await
 }
@@ -39,7 +39,7 @@ async fn overview(world: &World, who: &str) -> Value {
 }
 
 /// Creates a school as the admin and gives the path of its planners.
-async fn school(world: &World, name: &str) -> String {
+pub async fn school(world: &World, name: &str) -> String {
     let body = json!({ "name": name, "state": "HE" });
     let created = send(world, ADMIN, Method::POST, "/api/schools", body).await;
     assert_eq!(created.status, StatusCode::CREATED);
@@ -53,7 +53,7 @@ async fn school(world: &World, name: &str) -> String {
     format!("/api/schools/{}/planners", school["id"])
 }
 
-async fn add(world: &World, planners: &str, email: &str) -> StatusCode {
+pub async fn add(world: &World, planners: &str, email: &str) -> StatusCode {
     let body = json!({ "email": email });
     send(world, ADMIN, Method::POST, planners, body)
         .await

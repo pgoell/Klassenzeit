@@ -4,6 +4,7 @@ Read this before you drive the app, then open the feature's file. `../drive.ts` 
 
 - [Accounts](./accounts.md): signing up, logging in and out, recovering a password
 - [Schools](./schools.md): what the start page shows the admin, planners and everyone else
+- [Subjects](./subjects.md): the page of a school and its subjects
 - [Legal pages](./legal.md): the Impressum and the privacy notice
 - [Server](./server.md): the address that serves the page and the API
 

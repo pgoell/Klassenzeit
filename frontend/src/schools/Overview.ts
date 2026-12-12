@@ -2,6 +2,7 @@ import { Component } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { AppRoute } from "../routes.ts";
 import { NewSchool } from "./admin/NewSchool.ts";
 import { Planners } from "./admin/Planners.ts";
 import { GetSchools, Schools, states } from "./Schools.ts";
@@ -33,7 +34,11 @@ export const OverviewNoDeps = Html.component({
         h.section
           .key(`${school.id}`)
           .children(
-            h.h2(school.name),
+            h.h2(
+              h.a
+                .attr("href", AppRoute.print(AppRoute.School({ params: { id: school.id } })))
+                .children(school.name),
+            ),
             h.p.class("state").children(states[school.state]),
             admin && Planners(h, { key: `${school.id}`, props: { school } }),
           ),

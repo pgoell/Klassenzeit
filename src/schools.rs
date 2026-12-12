@@ -3,6 +3,8 @@
 //! One account is the admin's, by its address in the settings. Only the admin creates
 //! schools and says who plans for them. Planners see their own schools.
 
+mod subjects;
+
 use std::error::Error;
 
 use axum::{
@@ -41,6 +43,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
             "/schools/{school}/planners/{account}",
             delete(remove_planner),
         )
+        .merge(subjects::routes())
         .with_state(Schools {
             db: config.database.clone(),
             admin,
@@ -61,6 +64,50 @@ impl FromRequestParts<Schools> for Admin {
             Err(StatusCode::FORBIDDEN.into_response())
         }
     }
+}
+
+/// Proof that the account plans for the school in the path, or is the admin. Everyone else
+/// gets the same answer as for a school that does not exist.
+#[derive(Deserialize)]
+struct Planning {
+    school: i64,
+}
+
+impl FromRequestParts<Schools> for Planning {
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut Parts, schools: &Schools) -> Result<Self, Response> {
+        let account = Account::from_request_parts(parts, schools).await?;
+        let Path(planning) = Path::<Self>::from_request_parts(parts, schools)
+            .await
+            .map_err(IntoResponse::into_response)?;
+        let may_plan = sqlx::query_scalar(
+            "SELECT EXISTS (
+                 SELECT FROM schools LEFT JOIN members ON school = id AND account = $2
+                 WHERE id = $1 AND ($3 OR account IS NOT NULL)
+             )",
+        )
+        .bind(planning.school)
+        .bind(account.id)
+        .bind(account.email == schools.admin)
+        .fetch_one(&schools.db)
+        .await
+        .map_err(|error| internal(error).into_response())?;
+        if may_plan {
+            Ok(planning)
+        } else {
+            Err(StatusCode::NOT_FOUND.into_response())
+        }
+    }
+}
+
+/// A name as it is stored, if it can be one.
+fn name(typed: &str) -> Result<&str, StatusCode> {
+    let name = typed.trim();
+    if name.is_empty() || name.chars().count() > 200 || name.contains(char::is_control) {
+        return Err(StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    Ok(name)
 }
 
 fn internal(error: sqlx::Error) -> StatusCode {
@@ -155,12 +202,8 @@ async fn create(
     State(Schools { db, .. }): State<Schools>,
     Json(school): Json<NewSchool>,
 ) -> Result<StatusCode, StatusCode> {
-    let name = school.name.trim();
-    if name.is_empty() || name.chars().count() > 200 || name.contains(char::is_control) {
-        return Err(StatusCode::UNPROCESSABLE_ENTITY);
-    }
     sqlx::query("INSERT INTO schools (name, state) VALUES ($1, $2)")
-        .bind(name)
+        .bind(name(&school.name)?)
         .bind(school.state)
         .execute(&db)
         .await
