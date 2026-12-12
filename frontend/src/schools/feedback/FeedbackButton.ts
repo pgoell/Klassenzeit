@@ -1,6 +1,6 @@
 import { Command, Component, Subscription, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
-import { Effect, Layer, Schema, Stream } from "effect";
+import { Clock, Effect, Layer, Schema, Stream } from "effect";
 import { Popup } from "../../pages/frame/Popup.ts";
 import { Feedbacks, FeedbackTag } from "./Feedbacks.ts";
 import { Recorder } from "./Recorder.ts";
@@ -14,7 +14,7 @@ export const FeedbackButtonMessage = UiSchema.TaggedEnum({
   ClickedRecord: {},
   ClickedStop: {},
   ClickedDiscard: {},
-  Ticked: {},
+  Ticked: { seconds: Schema.Number },
   SucceededStartRecording: {},
   FailedStartRecording: { reason: Schema.String },
   SucceededStopRecording: { recording: Schema.String },
@@ -92,12 +92,25 @@ const empty = {
   error: "",
 };
 
+/** Reads the clock each time, because a tab in the background gets fewer ticks. */
+const clockTicks = Stream.unwrap(
+  Effect.map(Clock.currentTimeMillis, (start) =>
+    Stream.tick("1 second").pipe(
+      Stream.mapEffect(() => Clock.currentTimeMillis),
+      Stream.map((now) =>
+        FeedbackButtonMessage.Ticked({ seconds: Math.round((now - start) / 1000) }),
+      ),
+    ),
+  ),
+);
+
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${`${seconds % 60}`.padStart(2, "0")}`;
 
 /**
  * A button that opens a dialog, where planners write or say what does not fit. What they
- * have not sent yet is there again when they open it the next time.
+ * have not sent yet is there again when they open it the next time, until they leave the
+ * school's pages.
  */
 export const FeedbackButtonNoDeps = Html.component({
   name: "FeedbackButton",
@@ -133,9 +146,9 @@ export const FeedbackButtonNoDeps = Html.component({
         ? $.evolve({ doing: "recording", seconds: 0 })
         : $.evolve({ doing: "stopping" }).run(StopRecording.make({})),
     FailedStartRecording: ($, { reason }) => $.evolve({ doing: "editing", error: reason }),
-    Ticked: ($) =>
-      $.model.seconds + 1 < LONGEST
-        ? $.evolve({ seconds: (seconds) => seconds + 1 })
+    Ticked: ($, { seconds }) =>
+      seconds < LONGEST
+        ? $.evolve({ seconds })
         : $.evolve({ seconds: LONGEST, doing: "stopping" }).run(StopRecording.make({})),
     ClickedStop: ($) =>
       $.model.doing === "recording"
@@ -158,14 +171,7 @@ export const FeedbackButtonNoDeps = Html.component({
     FailedSendFeedback: ($, { reason }) => $.evolve({ doing: "editing", error: reason }),
   },
   subscriptions: ({ model }) => [
-    model.doing === "recording" &&
-      Subscription.make(
-        "clock",
-        Stream.tick("1 second").pipe(
-          Stream.drop(1),
-          Stream.map(() => FeedbackButtonMessage.Ticked()),
-        ),
-      ),
+    model.doing === "recording" && Subscription.make("clock", clockTicks),
   ],
   view: (h, { open, doing, words, recording, seconds, error }) =>
     h.div(

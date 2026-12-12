@@ -33,7 +33,7 @@ export const SignedIn = <M>(
         .class("start")
         .children(
           error !== "" && h.p.attr("role", "alert").children(error),
-          feedback && FeedbackPage(h, { key: email }),
+          feedback && FeedbackPage(h, { key: email, props: { email } }),
           school !== undefined && SchoolPage(h, { key, props: { email, id: school } }),
           !feedback && school === undefined && Overview(h, { key: email, props: { email } }),
         ),

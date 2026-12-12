@@ -1,49 +1,58 @@
 import { Context, Effect, Layer } from "effect";
 import { Refused } from "../../accounts/Api.ts";
 
-const failed = new Refused({ reason: "Die Aufnahme hat nicht geklappt." });
+const failed = new Refused({
+  reason: "Die Aufnahme hat nicht geklappt. Bitte schreiben Sie uns stattdessen.",
+});
 
 const blocked = new Refused({
   reason:
     "Der Browser lässt Klassenzeit nicht an das Mikrofon. Erlauben Sie es in den Einstellungen des Browsers, oder schreiben Sie uns.",
 });
 
-const open = Effect.tryPromise({
-  try: async () => {
-    const sound = await navigator.mediaDevices.getUserMedia({ audio: true });
+/** Stopping the tracks of the sound lets go of the microphone. */
+const letGo = (sound: MediaStream) => {
+  for (const track of sound.getTracks()) track.stop();
+};
+
+const open = async () => {
+  const sound = await navigator.mediaDevices.getUserMedia({ audio: true });
+  try {
     const recorder = new MediaRecorder(sound, { audioBitsPerSecond: 32_000 });
     const parts: Array<Blob> = [];
     recorder.addEventListener("dataavailable", ({ data }) => parts.push(data));
+    const stopped = new Promise<void>((resolve) =>
+      recorder.addEventListener("stop", () => {
+        letGo(sound);
+        resolve();
+      }),
+    );
     recorder.start();
-    return { recorder, parts };
-  },
-  catch: () => blocked,
-});
-
-type Open = Effect.Success<typeof open>;
-
-const letGo = ({ recorder }: Open) => {
-  if (recorder.state !== "inactive") recorder.stop();
-  for (const track of recorder.stream.getTracks()) track.stop();
+    return { recorder, parts, stopped };
+  } catch (error) {
+    letGo(sound);
+    throw error;
+  }
 };
 
-const finish = (recording: Open) =>
-  Effect.tryPromise({
-    try: async () => {
-      const { recorder, parts } = recording;
-      const stopped = new Promise((resolve) => recorder.addEventListener("stop", resolve));
-      const running = recorder.state !== "inactive";
-      letGo(recording);
-      if (running) await stopped;
-      return new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(`${reader.result}`);
-        reader.onerror = reject;
-        reader.readAsDataURL(new Blob(parts, { type: recorder.mimeType }));
-      });
-    },
-    catch: () => failed,
+type Open = Awaited<ReturnType<typeof open>>;
+
+const end = ({ recorder }: Open) => {
+  if (recorder.state !== "inactive") recorder.stop();
+};
+
+const finish = async (recording: Open) => {
+  end(recording);
+  await recording.stopped;
+  const { recorder, parts } = recording;
+  const type = recorder.mimeType || parts[0]?.type || "audio/webm";
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(`${reader.result}`);
+    reader.onerror = reject;
+    reader.readAsDataURL(new Blob(parts, { type }));
   });
+};
 
 /** The microphone. One recording at a time. */
 export class Recorder extends Context.Service<
@@ -59,15 +68,29 @@ export class Recorder extends Context.Service<
     Recorder,
     Effect.gen(function* () {
       let current: Open | undefined;
-      yield* Effect.addFinalizer(() => Effect.sync(() => current && letGo(current)));
+      let gone = false;
+      yield* Effect.addFinalizer(() =>
+        Effect.sync(() => {
+          gone = true;
+          if (current !== undefined) end(current);
+        }),
+      );
       return Recorder.of({
-        start: Effect.gen(function* () {
-          current = yield* open;
+        start: Effect.tryPromise({
+          try: async () => {
+            const recording = await open();
+            if (gone) end(recording);
+            current = recording;
+          },
+          catch: (error) =>
+            error instanceof DOMException && error.name === "NotAllowedError" ? blocked : failed,
         }),
         stop: Effect.suspend(() => {
           const recording = current;
           current = undefined;
-          return recording === undefined ? Effect.fail(failed) : finish(recording);
+          return recording === undefined
+            ? Effect.fail(failed)
+            : Effect.tryPromise({ try: () => finish(recording), catch: () => failed });
         }),
       });
     }),

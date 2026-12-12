@@ -42,6 +42,7 @@ export class Feedbacks extends Context.Service<
               HttpClientRequest.bodyJsonUnsafe({ page, words, recording }),
             ),
             {
+              401: "Sie sind nicht mehr angemeldet. Kopieren Sie Ihren Text, und melden Sie sich neu an.",
               404: "Diese Schule gibt es nicht mehr.",
               413: "Die Aufnahme ist zu lang.",
               422: "Der Text darf höchstens 5000 Zeichen haben.",
@@ -58,7 +59,9 @@ export class Feedbacks extends Context.Service<
 
 export const FeedbackTag = Query.Tag("feedback");
 
+/** Kept by address, so that whoever logs in next on this page never sees these. */
 export class GetFeedback extends Query.Service<GetFeedback>()("feedback/GetFeedback", {
+  args: { email: Schema.String },
   success: Schema.Array(Feedback),
   error: Refused,
   staleTime: "30 seconds",

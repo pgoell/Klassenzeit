@@ -55,13 +55,13 @@ const when = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: 
 /** Everything that planners said does not fit, the latest first. Only the admin gets it. */
 export const FeedbackPageNoDeps = Html.component({
   name: "FeedbackPage",
-  props: Schema.Struct({}),
+  props: Schema.Struct({ email: Schema.String }),
   model: Schema.Struct({
     playing: Schema.NullOr(Schema.Struct({ feedback: Schema.Number, recording: Schema.String })),
     error: Schema.String,
   }),
   message: FeedbackPageMessage,
-  queries: { feedback: { query: GetFeedback, args: () => ({}) } },
+  queries: { feedback: { query: GetFeedback, args: ({ props }) => ({ email: props.email }) } },
   restore: false,
 }).make({
   init: () => ({ playing: null, error: "" }),

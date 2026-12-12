@@ -49,7 +49,7 @@ describe("FeedbackButton", () => {
       s.click(button("Feedback"))
         .click(button("Sprachnachricht aufnehmen"))
         .resolve(StartRecording, FeedbackButtonMessage.SucceededStartRecording())
-        .subscription("clock", FeedbackButtonMessage.Ticked())
+        .subscription("clock", FeedbackButtonMessage.Ticked({ seconds: 1 }))
         .click(button("Aufnahme beenden (0:01)"))
         .resolve(StopRecording, FeedbackButtonMessage.SucceededStopRecording({ recording }))
         .click(button("Abschicken"))
@@ -65,13 +65,9 @@ describe("FeedbackButton", () => {
       s.click(button("Feedback"))
         .click(button("Sprachnachricht aufnehmen"))
         .resolve(StartRecording, FeedbackButtonMessage.SucceededStartRecording());
-      for (let second = 0; second < 300; second++) {
-        s.subscription("clock", FeedbackButtonMessage.Ticked());
-      }
-      s.expectExact(StopRecording).resolve(
-        StopRecording,
-        FeedbackButtonMessage.SucceededStopRecording({ recording }),
-      );
+      s.subscription("clock", FeedbackButtonMessage.Ticked({ seconds: 310 }))
+        .expectExact(StopRecording)
+        .resolve(StopRecording, FeedbackButtonMessage.SucceededStopRecording({ recording }));
       assert.notInclude(s.subscriptions, "clock");
     }),
   );

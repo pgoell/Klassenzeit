@@ -1,6 +1,6 @@
 use crate::{
     schools::{ADA, ADMIN, BOB, add, school, send, world},
-    support::World,
+    support::{World, at_once},
 };
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -114,10 +114,12 @@ async fn feedback_says_something_and_is_not_too_much(db: PgPool) {
     let answer = give(&world, ADA, &path, "", json!(too_long)).await;
     assert_eq!(answer, StatusCode::PAYLOAD_TOO_LARGE);
 
-    for _ in 1..30 {
-        let answer = give(&world, ADA, &path, "Hallo", Value::Null).await;
-        assert_eq!(answer, StatusCode::CREATED);
-    }
-    let answer = give(&world, ADA, &path, "Hallo", Value::Null).await;
-    assert_eq!(answer, StatusCode::TOO_MANY_REQUESTS);
+    let elsewhere = json!({ "page": "//example.com", "words": "Hallo", "recording": null });
+    let answer = send(&world, ADA, Method::POST, &path, elsewhere).await;
+    assert_eq!(answer.status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    let many = (0..40).map(|_| give(&world, ADA, &path, "Hallo", Value::Null));
+    let answers = at_once(many).await;
+    let taken = answers.iter().filter(|one| **one == StatusCode::CREATED);
+    assert_eq!(taken.count(), 29, "one was there already");
 }
