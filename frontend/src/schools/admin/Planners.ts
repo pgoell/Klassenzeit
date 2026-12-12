@@ -106,42 +106,46 @@ export const PlannersNoDeps = Html.component({
   view: (h, model) => {
     const { name, planners } = h.props.school;
     const { email } = PlannerValidation.validate(model.form).fields;
-    return h.div.class("planners").children(
-      planners.length === 0
-        ? h.p("Noch plant niemand für diese Schule.")
-        : h.ul.attr("aria-label", `Stundenplanung ${name}`).children(
-            planners.map((planner) =>
-              h.li.key(`${planner.id}`).children(
-                h.span(planner.email),
-                h.button
-                  .class("button quiet")
-                  .attr("aria-label", `${planner.email} entfernen`)
-                  .on("click", PlannersMessage.ClickedRemove({ account: planner.id }))
-                  .children("Entfernen"),
+    return h.section
+      .class("planners")
+      .attr("aria-labelledby", "planners-title")
+      .children(
+        h.h3.id("planners-title").children("Stundenplanung"),
+        planners.length === 0
+          ? h.p.class("state").children("Noch plant niemand für diese Schule.")
+          : h.ul.attr("aria-label", `Stundenplanung ${name}`).children(
+              planners.map((planner) =>
+                h.li.key(`${planner.id}`).children(
+                  h.span(planner.email),
+                  h.button
+                    .class("remove")
+                    .attr("aria-label", `${planner.email} entfernen`)
+                    .on("click", PlannersMessage.ClickedRemove({ account: planner.id }))
+                    .children("×"),
+                ),
               ),
             ),
+        model.error !== "" && h.p.attr("role", "alert").children(model.error),
+        h.form
+          .attr("novalidate", "")
+          .on("submit", PlannersMessage.SubmittedForm())
+          .children(
+            Field(h, {
+              label: "E-Mail-Adresse",
+              type: "email",
+              autocomplete: "off",
+              field: email,
+              value: email.value,
+              disabled: model.sending,
+              onInput: (value) => PlannersMessage.UpdatedEmail({ value }),
+            }),
+            h.button
+              .class("button quiet")
+              .attr("type", "submit")
+              .disabled(model.sending)
+              .children("Hinzufügen"),
           ),
-      model.error !== "" && h.p.attr("role", "alert").children(model.error),
-      h.form
-        .attr("novalidate", "")
-        .on("submit", PlannersMessage.SubmittedForm())
-        .children(
-          Field(h, {
-            label: "E-Mail-Adresse für die Stundenplanung",
-            type: "email",
-            autocomplete: "off",
-            field: email,
-            value: email.value,
-            disabled: model.sending,
-            onInput: (value) => PlannersMessage.UpdatedEmail({ value }),
-          }),
-          h.button
-            .class("button quiet")
-            .attr("type", "submit")
-            .disabled(model.sending)
-            .children("Hinzufügen"),
-        ),
-    );
+      );
   },
 });
 

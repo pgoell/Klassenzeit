@@ -286,12 +286,6 @@ select[aria-invalid] {
   border: 2px solid var(--ink);
 }
 
-.schools a {
-  color: inherit;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.15em;
-}
-
 .aside,
 .legal-links {
   display: flex;
@@ -326,48 +320,8 @@ select[aria-invalid] {
   font-size: 0.9rem;
 }
 
-.schools {
-  display: grid;
-  gap: 3rem;
-  max-width: 40rem;
-}
-
-.schools section,
-.planners {
-  display: grid;
-  gap: 1rem;
-}
-
 .state {
   color: var(--muted);
-}
-
-.planners ul {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.planners li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.planners li span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.schools form {
-  justify-items: start;
-}
-
-.schools .field {
-  width: 100%;
 }
 
 .legal {
@@ -538,6 +492,129 @@ main:has(.app) {
   overflow-wrap: anywhere;
 }
 
+.schools {
+  width: calc(100% + 1.5rem);
+  margin: 0 -0.75rem;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.schools th,
+.schools td {
+  height: 3.125rem;
+  padding: 0.25rem 0.75rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.schools thead th {
+  height: 2rem;
+  color: var(--muted);
+  font-size: 0.81rem;
+}
+
+.schools tbody th {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.school {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.schools tbody tr:hover {
+  background: var(--rail);
+}
+
+.schools tbody tr.open {
+  background: var(--surface);
+}
+
+.schools td:last-child {
+  color: var(--muted);
+}
+
+.schools td:last-child:has(button) {
+  text-align: right;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.end {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.end .button {
+  flex: 1;
+}
+
+.planners {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.planners h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.planners ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planners li {
+  display: flex;
+  align-items: center;
+  padding-left: 0.56rem;
+  border-radius: 2px;
+  background: var(--surface);
+  font-size: 0.81rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.planners form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+
+.planners .button {
+  align-self: start;
+  margin-top: 1.5rem;
+}
+
+.confirm {
+  display: grid;
+  gap: 1rem;
+}
+
 .edit {
   position: sticky;
   top: 0.75rem;
@@ -553,15 +630,6 @@ main:has(.app) {
 
 .edit label {
   font-size: 0.81rem;
-}
-
-.end {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.end .button {
-  flex: 1;
 }
 
 .plain {
@@ -604,16 +672,16 @@ main:has(.app) {
 
 @media (max-width: 40rem) {
   .bar nav {
+    flex: 1 0 60%;
     order: 1;
-    width: 100%;
+  }
+
+  .place {
+    order: 2;
   }
 
   .tab {
     padding: 0.75rem 0;
-  }
-
-  .place {
-    display: none;
   }
 
   .bar:has(nav) .brand {
@@ -622,5 +690,43 @@ main:has(.app) {
 
   .head .button {
     width: 100%;
+  }
+
+  .app .bar {
+    padding-block: 0.5rem;
+  }
+
+  .work {
+    padding-top: 1.5rem;
+  }
+
+  .schools thead {
+    display: none;
+  }
+
+  .schools tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 0.5rem 0;
+  }
+
+  .schools th,
+  .schools td {
+    height: auto;
+  }
+
+  .schools td:nth-child(3) {
+    order: 1;
+    color: var(--muted);
+  }
+
+  .schools td:nth-child(4) {
+    order: 2;
+  }
+
+  .remove {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 }

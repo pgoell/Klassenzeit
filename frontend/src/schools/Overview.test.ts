@@ -1,8 +1,11 @@
+import { HtmlCommand } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
-import { describe, it } from "@effect/vitest";
+import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Refused } from "../accounts/Api.ts";
+import { DeleteSchool, DeleteSchoolEvents } from "./admin/DeleteSchool.ts";
+import { SchoolForm, SchoolFormEvents } from "./admin/SchoolForm.ts";
 import { OverviewNoDeps } from "./Overview.ts";
 
 const lindenschule = { id: 1, name: "Lindenschule", state: "HE" as const, planners: [] };
@@ -26,8 +29,8 @@ describe("Overview", () => {
         admin: false,
         schools: [bergschule, lindenschule],
       })
-        .expect(HtmlLocator.role("heading", { name: "Lindenschule" }))
-        .toExist()
+        .expect(HtmlLocator.role("link", { name: "Lindenschule" }))
+        .toHaveAttribute("href", "/schools/1")
         .expect(Locator.text("Bayern"))
         .toExist()
         .expect(HtmlLocator.role("button"))
@@ -35,14 +38,29 @@ describe("Overview", () => {
     }),
   );
 
-  it.effect("lets the admin create schools, also when there is none yet", () =>
+  it.effect("lets the admin create the first school", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(OverviewNoDeps, { email: "admin@example.com" });
-      s.loaded("schools", { email: "ada@example.com", admin: true, schools: [] })
-        .expect(Locator.text("Ihr Konto gehört noch zu keiner Schule."))
-        .toBeAbsent()
-        .expect(Locator.tag("section"))
-        .toExist();
+      s.loaded("schools", { email: "admin@example.com", admin: true, schools: [] })
+        .click(HtmlLocator.role("button", { name: "Schule anlegen" }))
+        .childEmit(SchoolForm, "new", SchoolFormEvents.Saved())
+        .resolve(HtmlCommand.Focus, { found: true });
+      assert.throws(() => s.childEmit(SchoolForm, "new", SchoolFormEvents.Saved()), /no child/);
+    }),
+  );
+
+  it.effect("opens a school for the admin and closes it once it is deleted", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(OverviewNoDeps, { email: "admin@example.com" });
+      const schools = [bergschule, lindenschule];
+      s.loaded("schools", { email: "admin@example.com", admin: true, schools })
+        .click(HtmlLocator.role("button", { name: "Lindenschule bearbeiten" }))
+        .expect(HtmlLocator.role("heading", { name: "Lindenschule" }))
+        .toExist()
+        .childEmit(DeleteSchool, "1", DeleteSchoolEvents.Deleted())
+        .resolve(HtmlCommand.Focus, { found: true })
+        .expect(HtmlLocator.role("heading", { name: "Lindenschule" }))
+        .toBeAbsent();
     }),
   );
 
