@@ -65,7 +65,8 @@ export const SchoolSettingsNoDeps = Html.component({
           ),
     SucceededDeleteSchool: ($) =>
       $.run(Router.replace(AppRoute, AppRoute.Home()).pipe(Command.asNoop)),
-    FailedDeleteSchool: (_, { reason }) => ({ doing: "confirming", error: reason }),
+    FailedDeleteSchool: ($, { reason }) =>
+      $.set({ doing: "confirming", error: reason }).run(focus(KeepButton)),
   },
   view: (h, { doing, error }) => {
     const { school } = h.props;

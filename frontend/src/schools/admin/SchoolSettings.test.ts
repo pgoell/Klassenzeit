@@ -30,6 +30,7 @@ describe("SchoolSettings", () => {
         .resolve(HtmlCommand.Focus, { found: true })
         .click(button("Endgültig löschen"))
         .resolve(DeleteSchool, SchoolSettingsMessage.FailedDeleteSchool({ reason: "Down." }))
+        .resolve(HtmlCommand.Focus, { found: true })
         .expect(HtmlLocator.role("alert"))
         .toHaveText("Down.")
         .click(button("Behalten"))
