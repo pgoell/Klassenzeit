@@ -15,8 +15,14 @@ export const CurriculaPageNoDeps = recordPage(
     add: "Stundentafel hinzufügen",
     none: "Noch gibt es keine Stundentafeln. Eine sagt, wie viele Stunden jedes Fach in einer Klassenstufe hat.",
     gone: "Diese Stundentafel gibt es nicht mehr.",
-    columns: ["Fächer", "Stunden"],
     all: (data) => data.curricula.map((one) => ({ ...one, name: nameOf(one) })),
+    summary: ({ curricula }) =>
+      curricula.length === 1 ? "1 Stundentafel" : `${curricula.length} Stundentafeln`,
+    note: ({ id }, { classes }) => {
+      const names = classes.filter(({ curriculum }) => curriculum === id).map(({ name }) => name);
+      return names.length === 0 ? "" : `für ${names.join(", ")}`;
+    },
+    columns: () => ["Fächer", "Stunden"],
     cells: (h, { subjects }, data) => [
       h.span.class("chips").children(
         subjects.map(({ subject, hours }) => {
@@ -28,7 +34,7 @@ export const CurriculaPageNoDeps = recordPage(
             .children(`${name} ${hoursInGerman(hours)}`);
         }),
       ),
-      hoursInGerman(sumOf(subjects.map(({ hours }) => hours))),
+      h.b(hoursInGerman(sumOf(subjects.map(({ hours }) => hours)))),
     ],
     hint: (h, data, school) => {
       const before = h.a
@@ -42,14 +48,7 @@ export const CurriculaPageNoDeps = recordPage(
         )
         .children(data.term === null ? "Zeiten" : "Fächer");
       return data.term === null || data.subjects.length === 0
-        ? {
-            blocks: true,
-            text: h.span(
-              "Legen Sie zuerst die ",
-              before,
-              " an. Die Stundentafeln bauen darauf auf.",
-            ),
-          }
+        ? h.span("Legen Sie zuerst die ", before, " an. Die Stundentafeln bauen darauf auf.")
         : undefined;
     },
   },

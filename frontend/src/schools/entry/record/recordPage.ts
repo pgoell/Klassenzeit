@@ -26,8 +26,17 @@ export interface Words<One> {
   readonly add: string;
   readonly none: string;
   readonly gone: string;
+  /** What all of them add up to, in a sentence below the title. */
+  readonly summary: (data: SchoolData) => string;
+  /** A few more words below the name. */
+  readonly note: (one: One, data: SchoolData) => string;
   /** The heads of the columns after the name. */
-  readonly columns: ReadonlyArray<string>;
+  readonly columns: (
+    h: H,
+    data: SchoolData,
+  ) => ReadonlyArray<View.Input<typeof RecordPageMessage.Type>>;
+  /** What a dark lesson in a small week means, when there is such a column. */
+  readonly legend?: string;
   readonly all: (data: SchoolData) => ReadonlyArray<One>;
   /** One cell for each column. */
   readonly cells: (
@@ -35,14 +44,66 @@ export interface Words<One> {
     one: One,
     data: SchoolData,
   ) => ReadonlyArray<View.Input<typeof RecordPageMessage.Type>>;
-  /** What has to be there first, or anything else to know before adding one. */
-  readonly hint?: (h: H, data: SchoolData, school: number) => Hint | undefined;
+  /** What has to be there first. While it is missing there is no list. */
+  readonly hint?: (
+    h: H,
+    data: SchoolData,
+    school: number,
+  ) => View.Input<typeof RecordPageMessage.Type> | undefined;
 }
 
-interface Hint {
-  readonly text: View.Input<typeof RecordPageMessage.Type>;
-  readonly blocks: boolean;
-}
+/** All entries as a table. A click on a row opens its form. */
+const list = <One extends { readonly id: number; readonly name: string }>(
+  h: H,
+  options: {
+    readonly words: Words<One>;
+    readonly data: SchoolData;
+    readonly open: number | "new" | null;
+    readonly inert: "" | undefined;
+  },
+) => {
+  const { words, data, open, inert } = options;
+  const all = words.all(data);
+  if (all.length === 0) return h.p.class("state").children(words.none);
+  return h.div(
+    h.table
+      .class("list records")
+      .attr("inert", inert)
+      .children(
+        h.thead.children(
+          h.tr.children(
+            h.th.attr("scope", "col").children("Name"),
+            words
+              .columns(h, data)
+              .map((column, index) => h.th.key(`${index}`).attr("scope", "col").children(column)),
+          ),
+        ),
+        h.tbody.children(
+          all.map((each) =>
+            h.tr
+              .key(`${each.id}`)
+              .class(each.id === open ? "open" : "")
+              .children(
+                h.th.attr("scope", "row").children(
+                  h.button
+                    .ref(RowButton.at(`${each.id}`))
+                    .attr("aria-current", each.id === open ? "true" : undefined)
+                    .on("click", RecordPageMessage.ClickedRow({ id: each.id }))
+                    .children(each.name),
+                  h.span.class("note").children(words.note(each, data)),
+                ),
+                words
+                  .cells(h, each, data)
+                  .map((cell, index) => h.td.key(`${index}`).children(cell)),
+              ),
+          ),
+        ),
+      ),
+    words.legend !== undefined &&
+      data.term !== null &&
+      h.p.class("legend").children(h.i.attr("aria-hidden", "true"), words.legend),
+  );
+};
 
 /**
  * A page with everything of one kind that a school has entered, and the form for one of them
@@ -93,11 +154,16 @@ export const recordPage = <One extends { readonly id: number; readonly name: str
       const failed =
         AsyncResult.isFailure(h.queries.data) &&
         h.p.attr("role", "alert").children("Die Daten lassen sich gerade nicht laden.");
-      if (data === null) return h.div(h.div.class("head").children(h.h1(words.title)), failed);
+      const hint = data === null ? undefined : words.hint?.(h, data, school);
+      if (data === null || hint !== undefined) {
+        return h.div(
+          h.div.class("head").children(h.h1(words.title)),
+          failed,
+          hint !== undefined && h.p.class("hint").children(hint),
+        );
+      }
       const all = words.all(data);
       const one = all.find(({ id }) => id === open);
-      const hint = words.hint?.(h, data, school);
-      const blocked = hint?.blocks === true;
       const isOpen = open === "new" || one !== undefined;
       const inert = waiting && isOpen ? "" : undefined;
       const onEmit = {
@@ -110,56 +176,24 @@ export const recordPage = <One extends { readonly id: number; readonly name: str
           .class("head")
           .attr("inert", inert)
           .children(
-            h.h1(words.title),
-            h.span.class("count").children(`${all.length}`),
-            !blocked &&
-              h.button
-                .ref(AddButton)
-                .class("button")
-                .on("click", RecordPageMessage.ClickedAdd())
-                .children(words.add),
+            h.div(
+              h.h1(words.title),
+              all.length > 0 && h.p.class("state").children(words.summary(data)),
+            ),
+            h.button
+              .ref(AddButton)
+              .class("button")
+              .on("click", RecordPageMessage.ClickedAdd())
+              .children(words.add),
           ),
         failed,
-        hint !== undefined && h.p.class("hint").children(hint.text),
         typeof open === "number" &&
           one === undefined &&
           h.p.attr("role", "alert").children(words.gone),
-        !blocked &&
-          h.div.class("work").children(
-            all.length === 0
-              ? h.p.class("state").children(words.none)
-              : h.table
-                  .class("list records")
-                  .attr("inert", inert)
-                  .children(
-                    h.thead.children(
-                      h.tr.children(
-                        h.th.attr("scope", "col").children("Name"),
-                        words.columns.map((column) =>
-                          h.th.key(column).attr("scope", "col").children(column),
-                        ),
-                      ),
-                    ),
-                    h.tbody.children(
-                      all.map((each) =>
-                        h.tr
-                          .key(`${each.id}`)
-                          .class(each.id === open ? "open" : "")
-                          .children(
-                            h.th.attr("scope", "row").children(
-                              h.button
-                                .ref(RowButton.at(`${each.id}`))
-                                .attr("aria-current", each.id === open ? "true" : undefined)
-                                .on("click", RecordPageMessage.ClickedRow({ id: each.id }))
-                                .children(each.name),
-                            ),
-                            words
-                              .cells(h, each, data)
-                              .map((cell, index) => h.td.key(`${index}`).children(cell)),
-                          ),
-                      ),
-                    ),
-                  ),
+        h.div
+          .class("work")
+          .children(
+            list(h, { words, data, open, inert }),
             isOpen && form(h, { key: `${open}`, school, data, one: one ?? null, onEmit }),
           ),
       );

@@ -2,6 +2,9 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { neededHours } from "../classes/curricula.ts";
+import { HoursBar } from "../record/hours.ts";
+import { type Data, GetData, SchoolData } from "../SchoolData.ts";
 import { colourOf } from "./colour.ts";
 import { SubjectForm } from "./SubjectForm.ts";
 import { GetSubjects, Subjects, SubjectsTag } from "./Subjects.ts";
@@ -42,7 +45,30 @@ export class RemoveSubject extends Command.Service<RemoveSubject>()("subjects/Re
   );
 }
 
-/** The subjects of a school, with a panel beside them to add or change one. */
+/** The cells that say how much of a subject the classes need, who teaches it and where. */
+const uses = (
+  h: Html.H<typeof SubjectListMessage.Type>,
+  subject: number,
+  data: typeof Data.Type | null,
+  highest: number | null,
+) => {
+  if (data === null || highest === null) return [1, 2, 3].map((column) => h.td.key(`${column}`));
+  const names = (all: ReadonlyArray<{ name: string; subjects: ReadonlyArray<number> }>) =>
+    all
+      .filter(({ subjects }) => subjects.includes(subject))
+      .map(({ name }) => name)
+      .join(", ");
+  return [
+    h.td.key("hours").children(HoursBar(h, neededHours(data, subject), highest)),
+    h.td.key("teachers").children(names(data.teachers)),
+    h.td.key("rooms").children(names(data.rooms)),
+  ];
+};
+
+/**
+ * The subjects of a school, with a panel beside them to add or change one. What else the
+ * school has entered for each may come in later, and the list does not wait for it.
+ */
 export const SubjectListNoDeps = Html.component({
   name: "SubjectList",
   props: Schema.Struct({ school: Schema.Number }),
@@ -55,6 +81,7 @@ export const SubjectListNoDeps = Html.component({
   message: SubjectListMessage,
   queries: {
     subjects: { query: GetSubjects, args: ({ props }) => ({ school: props.school }) },
+    data: { query: GetData, args: ({ props }) => ({ school: props.school }) },
   },
   restore: false,
 }).make({
@@ -79,14 +106,22 @@ export const SubjectListNoDeps = Html.component({
     const { school } = h.props;
     const result = h.queries.subjects;
     const subjects = Option.getOrNull(AsyncResult.value(result));
+    const data = Option.getOrNull(AsyncResult.value(h.queries.data));
+    const highest = data && Math.max(0, ...data.subjects.map(({ id }) => neededHours(data, id)));
     const subject = subjects?.find(({ id }) => id === open);
     const busy = model.busy && (open === "new" || subject !== undefined);
     return h.div(
       h.div
         .class("head")
         .children(
-          h.h1("Fächer"),
-          subjects !== null && h.span.class("count").children(`${subjects.length}`),
+          h.div(
+            h.h1("Fächer"),
+            subjects !== null &&
+              subjects.length > 0 &&
+              h.p
+                .class("state")
+                .children(subjects.length === 1 ? "1 Fach" : `${subjects.length} Fächer`),
+          ),
           h.button
             .ref(AddButton)
             .class("button")
@@ -96,6 +131,10 @@ export const SubjectListNoDeps = Html.component({
         ),
       AsyncResult.isFailure(result) &&
         h.p.attr("role", "alert").children("Die Fächer lassen sich gerade nicht laden."),
+      AsyncResult.isFailure(h.queries.data) &&
+        h.p
+          .attr("role", "alert")
+          .children("Stunden, Lehrkräfte und Räume lassen sich gerade nicht laden."),
       error !== "" && h.p.attr("role", "alert").children(error),
       typeof open === "number" &&
         subjects !== null &&
@@ -104,26 +143,38 @@ export const SubjectListNoDeps = Html.component({
       h.div.class("work").children(
         subjects?.length === 0
           ? h.p.class("state").children("Noch gibt es keine Fächer.")
-          : h.ul
-              .class("rows")
-              .attr("aria-label", "Fächer")
-              .children(
-                subjects?.map(({ id, name }) =>
-                  h.li.key(`${id}`).children(
-                    h.button
-                      .ref(Row.at(`${id}`))
-                      .attr("aria-current", id === open ? "true" : undefined)
-                      .disabled(busy)
-                      .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
-                      .children(
-                        h.span
-                          .class("subject")
-                          .attr("style", `background:${colourOf(name)}`)
-                          .children(name),
-                      ),
+          : h.table.class("list records subjects").children(
+              h.thead.children(
+                h.tr.children(
+                  ["Name", "Stunden pro Woche", "Lehrkräfte", "Fachräume"].map((column) =>
+                    h.th.key(column).attr("scope", "col").children(column),
                   ),
                 ),
               ),
+              h.tbody.children(
+                subjects?.map(({ id, name }) =>
+                  h.tr
+                    .key(`${id}`)
+                    .class(id === open ? "open" : "")
+                    .children(
+                      h.th.attr("scope", "row").children(
+                        h.button
+                          .ref(Row.at(`${id}`))
+                          .attr("aria-current", id === open ? "true" : undefined)
+                          .disabled(busy)
+                          .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
+                          .children(
+                            h.span
+                              .class("subject")
+                              .attr("style", `background:${colourOf(name)}`)
+                              .children(name),
+                          ),
+                      ),
+                      uses(h, id, data, highest),
+                    ),
+                ),
+              ),
+            ),
         open === "new" &&
           SubjectForm(h, {
             key: "new",
@@ -155,6 +206,11 @@ export const SubjectListNoDeps = Html.component({
 
 export const SubjectList = SubjectListNoDeps.pipe(
   Component.provide(
-    Layer.mergeAll(GetSubjects.layer, RemoveSubject.layer).pipe(Layer.provide(Subjects.layerHttp)),
+    Layer.mergeAll(
+      Layer.mergeAll(GetSubjects.layer, RemoveSubject.layer).pipe(
+        Layer.provide(Subjects.layerHttp),
+      ),
+      GetData.layer.pipe(Layer.provide(SchoolData.layerHttp)),
+    ),
   ),
 );

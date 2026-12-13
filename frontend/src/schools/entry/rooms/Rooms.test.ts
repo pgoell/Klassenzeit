@@ -31,8 +31,25 @@ describe("RoomsPage", () => {
       s.loaded("data", { ...data, term, rooms })
         .expect(Locator.text("Di 2. Std."))
         .toExist()
-        .expect(Locator.text("nie"))
+        .expect(Locator.text("Nie"))
         .toExist();
+    }),
+  );
+});
+
+describe("the small week of a room", () => {
+  it.effect("is there only once the school has times", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(RoomsPageNoDeps, { school: 1 });
+      const rooms = [{ ...pool, lessons: null }];
+      for (const text of ["Immer", "nicht verfügbar"]) {
+        s.loaded("data", { ...data, rooms, term })
+          .expect(Locator.text(text))
+          .toExist()
+          .loaded("data", { ...data, rooms })
+          .expect(Locator.text(text))
+          .toBeAbsent();
+      }
     }),
   );
 });

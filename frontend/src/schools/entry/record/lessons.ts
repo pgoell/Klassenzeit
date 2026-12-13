@@ -2,10 +2,16 @@ import type { Html } from "@effect/ui/html";
 import { type Lesson, type Term, takesPlace } from "../SchoolData.ts";
 
 const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"] as const;
-const schoolDays = days.slice(0, 5);
+export const schoolDays = days.slice(0, 5);
 
 type Lessons = ReadonlyArray<typeof Lesson.Type>;
-type Periods = (typeof Term.Type)["periods"];
+export type Periods = (typeof Term.Type)["periods"];
+
+const numbersOf = (periods: Periods) => [...new Set(periods.map(({ number }) => number))];
+
+/** The numbers of the lessons on a weekday. */
+const lessonsOf = (periods: Periods, weekday: number) =>
+  periods.filter(({ weekdays }) => weekdays.includes(weekday)).map(({ number }) => number);
 
 export const includes = (lessons: Lessons, { weekday, period }: typeof Lesson.Type) =>
   lessons.some((one) => one.weekday === weekday && one.period === period);
@@ -27,7 +33,7 @@ export const LessonGrid = <M>(
   h.div.class("presence").children(
     h.span(),
     schoolDays.map((day) => h.span.key(day).children(day.slice(0, 2))),
-    [...new Set(options.periods.map(({ number }) => number))].flatMap((period) => [
+    numbersOf(options.periods).flatMap((period) => [
       h.b.key(`${period}`).children(`${period}`),
       ...schoolDays.map((day, index) => {
         const lesson = { weekday: index + 1, period };
@@ -54,9 +60,7 @@ export const lessonsInShort = (picked: Lessons, periods: Periods) =>
   days
     .flatMap((day, index) => {
       const short = day.slice(0, 2);
-      const lessons = periods
-        .filter(({ weekdays }) => weekdays.includes(index + 1))
-        .map(({ number }) => number);
+      const lessons = lessonsOf(periods, index + 1);
       const here = lessons.filter((period) => includes(picked, { weekday: index + 1, period }));
       if (here.length === 0) return [];
       if (here.length === lessons.length) return [short];
@@ -66,3 +70,42 @@ export const lessonsInShort = (picked: Lessons, periods: Periods) =>
         : [`${short} ${here.map((lesson) => `${lesson}.`).join(", ")} Std.`];
     })
     .join(", ");
+
+/** The heads of the days above a column of weeks. */
+export const WeekHead = <M>(h: Html.H<M>, label: string) =>
+  h.span.class("mini-week").children(
+    h.span.class("hidden").children(label),
+    schoolDays.map((day) => h.span.key(day).attr("aria-hidden", "true").children(day.slice(0, 2))),
+  );
+
+/**
+ * A week as small as a thumbnail, dark where a lesson is taken away and empty where there is
+ * none, so that a row is the same lesson on every day. `text` says the same.
+ */
+export const Week = <M>(
+  h: Html.H<M>,
+  options: {
+    readonly periods: Periods;
+    readonly isFree: (lesson: typeof Lesson.Type) => boolean;
+    readonly text: string;
+  },
+) => {
+  const { periods, isFree, text } = options;
+  const look = (lesson: typeof Lesson.Type) => {
+    if (!takesPlace(periods, lesson)) return "none";
+    return isFree(lesson) ? "" : "taken";
+  };
+  return h.span.class("mini-week").children(
+    h.span.class("hidden").children(text),
+    schoolDays.map((day, index) =>
+      h.span
+        .key(day)
+        .attr("aria-hidden", "true")
+        .children(
+          numbersOf(periods).map((period) =>
+            h.i.key(`${period}`).class(look({ weekday: index + 1, period })),
+          ),
+        ),
+    ),
+  );
+};

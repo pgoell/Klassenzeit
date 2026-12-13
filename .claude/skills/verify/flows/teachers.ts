@@ -15,7 +15,7 @@ export async function teachers(view: Bun.WebView) {
     await press("Hinzufügen");
     await shows(".records tbody", name);
   }
-  await shows(".records tbody tr", "AdlerDeutsch13,5");
+  await shows(".records tbody tr", "AdlerAdlDeutsch13,5Immer da");
 
   await press("Yilmaz");
   await pick("Fach hinzufügen", "Musik");

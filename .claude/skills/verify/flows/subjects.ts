@@ -3,7 +3,7 @@ import { note, page, until } from "../tools.ts";
 /** From the start page to the first school: adds subjects, renames the last one there and deletes it. */
 export async function subjects(view: Bun.WebView, who: string, names: string[]) {
   const { pictures, shows } = page(view);
-  const listed = () => view.evaluate<string>("[...document.querySelectorAll('.rows span')].map((name) => name.textContent).join()");
+  const listed = () => view.evaluate<string>("[...document.querySelectorAll('.records .subject')].map((name) => name.textContent).join()");
   const becomes = async (what: string, wanted: (now: string) => boolean) => {
     note(`ok    ${who} ${what}: ${JSON.stringify(await until(`${who} ${what}`, async () => { const now = await listed(); return wanted(now) ? now : undefined; }))}`);
   };
@@ -36,19 +36,19 @@ export async function subjects(view: Bun.WebView, who: string, names: string[]) 
       await view.press("Enter");
     }
     await view.click(".edit [type=button]");
-    await until("the panel closes once both are saved", async () => (await view.evaluate<boolean>("!document.querySelector('.edit') && /Chor.*Werken/.test(document.querySelector('.rows').textContent)")) || undefined);
+    await until("the panel closes once both are saved", async () => (await view.evaluate<boolean>("!document.querySelector('.edit') && /Chor.*Werken/.test(document.querySelector('.records').textContent)")) || undefined);
     note("ok    the panel closes once both are saved");
   }
 
-  await view.click(".rows li:last-child button");
+  await view.click(".records tbody tr:last-child button");
   await focused("the name of the open subject", ".edit input");
   await view.evaluate("document.querySelector('.edit input').select()");
   await view.type("Zeichnen");
   await pictures(`rename-${who.split(" ")[1]}`);
   await view.press("Enter");
   await becomes("renames the last one", (now) => now.endsWith("Zeichnen"));
-  await focused("the row of the renamed subject", ".rows li:last-child button");
-  await view.click(".rows li:last-child button");
+  await focused("the row of the renamed subject", ".records tbody tr:last-child button");
+  await view.click(".records tbody tr:last-child button");
   await shows(".edit h2", "Zeichnen");
   await view.click(".edit .plain");
   await shows(".confirm", "Zeichnen löschen?");
