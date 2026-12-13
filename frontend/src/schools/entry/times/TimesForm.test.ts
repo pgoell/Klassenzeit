@@ -19,7 +19,7 @@ describe("TimesForm", () => {
       const s = yield* HtmlScene.make(TimesFormNoDeps, {
         school: 1,
         stored: initial,
-        absences: [],
+        entered: [],
       });
       s.type(HtmlLocator.label("Ende der 1. Stunde"), "08:50")
         .click(button("Freitag, 1. Stunde findet statt"))
@@ -49,8 +49,8 @@ describe("TimesForm", () => {
 
   it.effect("says when a teacher's absence goes with a lesson", () =>
     Effect.gen(function* () {
-      const absences = [{ weekday: 5, period: 1 }];
-      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: initial, absences });
+      const entered = [{ weekday: 5, period: 1 }];
+      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: initial, entered });
       const notice = Locator.text("geht dieser Eintrag verloren");
       s.expect(notice)
         .toBeAbsent()
@@ -62,7 +62,7 @@ describe("TimesForm", () => {
 
   it.effect("suggests times to a school that has none", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: null, absences: [] });
+      const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: null, entered: [] });
       s.expect(HtmlLocator.label("Beginn der 6. Stunde")).toHaveValue("12:25");
     }),
   );

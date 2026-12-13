@@ -27,7 +27,7 @@ const data = {
   ],
   classes: [{ id: 9, name: "3a", curriculum: 5, room: 4, teachers: [7] }],
   curricula: [third],
-  rooms: [{ id: 4, name: "204", units_at_once: 1, subjects: [] }],
+  rooms: [{ id: 4, name: "204", units_at_once: 1, subjects: [], lessons: null }],
   teachers: [{ id: 7, name: "Adler", short: "Adl", hours: 25, subjects: [], absences: [] }],
   term: { starts: "2026-08-01", ends: "2027-01-31", periods: [] },
 };

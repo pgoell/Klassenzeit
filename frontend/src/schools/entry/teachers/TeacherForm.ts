@@ -3,6 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
 import { hoursInGerman, hoursOf } from "../record/hours.ts";
+import { includes, LessonGrid, toggled } from "../record/lessons.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Teacher, takesPlace } from "../SchoolData.ts";
@@ -26,8 +27,6 @@ const TeacherValidation = Validation.make({
     ],
   },
 });
-
-const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"] as const;
 
 export const TeacherFormMessage = UiSchema.TaggedEnum({
   UpdatedName: { value: Schema.String },
@@ -89,12 +88,7 @@ export const TeacherForm = Html.component({
       $.evolve({ form: (form) => TeacherValidation.change(form, "hours", value) }),
     ChangedSubjects: ($, { subjects }) => $.evolve({ subjects }),
     ToggledLesson: ($, { weekday, period }) =>
-      $.evolve({
-        absences: (absences) => {
-          const others = absences.filter((one) => one.weekday !== weekday || one.period !== period);
-          return others.length < absences.length ? others : [...absences, { weekday, period }];
-        },
-      }),
+      $.evolve({ absences: (absences) => toggled(absences, { weekday, period }) }),
     SubmittedPanel: ($) => $.evolve({ form: TeacherValidation.submit }),
     ChangedWaiting: ($, { waiting }) => $.emit(TeacherFormEvents.ChangedWaiting({ waiting })),
     ClosedPanel: ($) => $.emit(TeacherFormEvents.Closed()),
@@ -106,8 +100,6 @@ export const TeacherForm = Html.component({
       TeacherValidation.validate(TeacherValidation.submit(form)).value,
     );
     const periods = data.term?.periods ?? [];
-    const away = (weekday: number, period: number) =>
-      absences.some((one) => one.weekday === weekday && one.period === period);
     return RecordPanel(h, {
       props: {
         school,
@@ -170,30 +162,11 @@ export const TeacherForm = Html.component({
             h.p
               .class("state")
               .children("Tippen Sie auf die Stunden, in denen die Lehrkraft nicht da ist."),
-            h.div.class("presence").children(
-              h.span(),
-              days.map((day) => h.span.key(day).children(day.slice(0, 2))),
-              [...new Set(periods.map(({ number }) => number))].flatMap((period) => [
-                h.b.key(`${period}`).children(`${period}`),
-                ...days.map((day, index) => {
-                  const weekday = index + 1;
-                  const there = !away(weekday, period);
-                  const key = `${period} ${day}`;
-                  return takesPlace(periods, { weekday, period })
-                    ? h.button
-                        .key(key)
-                        .class("cell")
-                        .attrs({
-                          type: "button",
-                          "aria-pressed": there ? "true" : "false",
-                          "aria-label": `${day}, ${period}. Stunde verfügbar`,
-                        })
-                        .on("click", TeacherFormMessage.ToggledLesson({ weekday, period }))
-                        .children(there ? "" : "×")
-                    : h.span.key(key);
-                }),
-              ]),
-            ),
+            LessonGrid(h, {
+              periods,
+              isFree: (lesson) => !includes(absences, lesson),
+              onToggle: (lesson) => TeacherFormMessage.ToggledLesson(lesson),
+            }),
           ),
         ],
       },

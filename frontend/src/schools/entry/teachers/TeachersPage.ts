@@ -2,11 +2,11 @@ import { Component } from "@effect/ui";
 import { Layer } from "effect";
 import { AppRoute } from "../../../routes.ts";
 import { hoursInGerman } from "../record/hours.ts";
+import { lessonsInShort } from "../record/lessons.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
 import { colourOf } from "../subjects/colour.ts";
-import { absencesInShort } from "./absences.ts";
 import { TeacherForm } from "./TeacherForm.ts";
 
 export const TeachersPageNoDeps = recordPage(
@@ -25,7 +25,7 @@ export const TeachersPageNoDeps = recordPage(
         teacher.subjects,
       ),
       teacher.hours === null ? "" : hoursInGerman(teacher.hours),
-      absencesInShort(teacher.absences, data.term?.periods ?? []),
+      lessonsInShort(teacher.absences, data.term?.periods ?? []),
     ],
     hint: (h, data, school) =>
       data.term === null

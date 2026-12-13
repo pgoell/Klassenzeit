@@ -3,8 +3,8 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { lessonsInShort } from "../record/lessons.ts";
 import { RecordPanel, RecordPanelEvents } from "../record/RecordPanel.ts";
-import { absencesInShort } from "./absences.ts";
 import { TeacherForm, TeacherFormEvents } from "./TeacherForm.ts";
 import { TeachersPageNoDeps } from "./TeachersPage.ts";
 
@@ -121,10 +121,10 @@ describe("TeacherForm of a saved teacher", () => {
   );
 });
 
-describe("absencesInShort", () => {
+describe("lessonsInShort", () => {
   it("names whole days, late lessons and single ones", () => {
     const away = (...lessons: Array<[number, number]>) =>
-      absencesInShort(
+      lessonsInShort(
         lessons.map(([weekday, period]) => ({ weekday, period })),
         periods,
       );

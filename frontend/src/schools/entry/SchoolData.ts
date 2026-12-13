@@ -26,7 +26,8 @@ export const takesPlace = (
   { weekday, period }: { readonly weekday: number; readonly period: number },
 ) => periods.some((one) => one.number === period && one.weekdays.includes(weekday));
 
-const Absence = Schema.Struct({ weekday: Schema.Number, period: Schema.Number });
+/** A lesson in the week, by its weekday and its number. */
+export const Lesson = Schema.Struct({ weekday: Schema.Number, period: Schema.Number });
 
 export const Teacher = Schema.Struct({
   id: Schema.Number,
@@ -35,7 +36,7 @@ export const Teacher = Schema.Struct({
   /** Per week. Nothing when the half-year is new to the teacher. */
   hours: Schema.NullOr(Schema.Number),
   subjects: Schema.Array(Schema.Number),
-  absences: Schema.Array(Absence),
+  absences: Schema.Array(Lesson),
 });
 
 export const Room = Schema.Struct({
@@ -45,6 +46,8 @@ export const Room = Schema.Struct({
   units_at_once: Schema.Number,
   /** Empty for an ordinary classroom. */
   subjects: Schema.Array(Schema.Number),
+  /** The only lessons it can be used in. Nothing when it is always free. */
+  lessons: Schema.NullOr(Schema.Array(Lesson)),
 });
 
 export const Curriculum = Schema.Struct({
@@ -88,7 +91,7 @@ const kinds = {
     needed: "Eine Klasse hat diese Stundentafel noch. Geben Sie ihr zuerst eine andere.",
   },
   rooms: {
-    404: "Diesen Raum oder ein Fach gibt es nicht mehr. Bitte laden Sie die Seite neu.",
+    404: "Diesen Raum, ein Fach oder eine Stunde gibt es nicht mehr. Bitte laden Sie die Seite neu.",
     409: "Einen Raum mit diesem Namen gibt es schon.",
     422: "Bitte prüfen Sie die Angaben. Der Name darf höchstens 200 Zeichen haben.",
     needed:

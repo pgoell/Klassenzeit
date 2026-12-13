@@ -27,7 +27,10 @@ export const TimesPageNoDeps = Html.component({
           props: {
             school,
             stored: data.term,
-            absences: data.teachers.flatMap(({ absences }) => absences),
+            entered: [
+              ...data.teachers.flatMap(({ absences }) => absences),
+              ...data.rooms.flatMap(({ lessons }) => lessons ?? []),
+            ],
           },
         }),
     );
