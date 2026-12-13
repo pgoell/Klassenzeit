@@ -108,7 +108,7 @@ export const RecordPanelNoDeps = Html.component({
     const { id, title } = h.props;
     const asking = doing === "asking" || doing === "deleting";
     return h.section
-      .class("edit")
+      .class(doing === "saving" || doing === "deleting" ? "edit saving" : "edit")
       .attr("aria-labelledby", "edit-title")
       .children(
         h.h2.ref(Title).id("edit-title").attr("tabindex", "-1").children(title),
