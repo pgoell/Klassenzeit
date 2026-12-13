@@ -42,10 +42,7 @@ export const TeachersPageNoDeps = recordPage(
               " fest.",
             ),
           }
-        : {
-            blocks: false,
-            text: "Klassenzeit ist noch in der Erprobung. Bitte nehmen Sie erfundene Namen und Kürzel.",
-          },
+        : undefined,
   },
   (h, { key, school, data, one, onEmit }) =>
     TeacherForm(h, {

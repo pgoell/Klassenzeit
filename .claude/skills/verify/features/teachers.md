@@ -24,5 +24,4 @@ Preconditions: a school with [subjects](./subjects.md) and [times](./times.md).
 
 ## Gotchas
 
-- The page asks for made-up names until schools can sign a contract about their data.
 - Two lessons with the same number on different weekdays share a row.
