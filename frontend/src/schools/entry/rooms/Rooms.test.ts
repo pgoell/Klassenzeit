@@ -31,7 +31,7 @@ describe("RoomsPage", () => {
       s.loaded("data", { ...data, term, rooms })
         .expect(Locator.text("Di 2. Std."))
         .toExist()
-        .expect(Locator.text("nie"))
+        .expect(Locator.text("Nie"))
         .toExist();
     }),
   );

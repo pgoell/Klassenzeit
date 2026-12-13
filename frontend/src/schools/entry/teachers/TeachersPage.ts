@@ -1,8 +1,9 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
 import { AppRoute } from "../../../routes.ts";
-import { hoursInGerman } from "../record/hours.ts";
-import { lessonsInShort } from "../record/lessons.ts";
+import { neededHours, sumOf } from "../classes/curricula.ts";
+import { HoursBar, hoursInGerman } from "../record/hours.ts";
+import { includes, lessonsInShort, Week, WeekHead } from "../record/lessons.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
@@ -16,32 +17,47 @@ export const TeachersPageNoDeps = recordPage(
     add: "Lehrkraft hinzufügen",
     none: "Noch gibt es keine Lehrkräfte.",
     gone: "Diese Lehrkraft gibt es nicht mehr.",
-    columns: ["Fächer", "Stunden", "Nicht da"],
     all: (data) => data.teachers,
+    summary: (data) => {
+      const { classes, teachers } = data;
+      const hours = hoursInGerman(sumOf(teachers.map(({ hours }) => hours ?? 0)));
+      const all = teachers.length === 1 ? "1 Lehrkraft" : `${teachers.length} Lehrkräfte`;
+      const needed = `Die Klassen brauchen ${hoursInGerman(neededHours(data))}.`;
+      return `${all} mit ${hours} Stunden.${classes.length === 0 ? "" : ` ${needed}`}`;
+    },
+    note: ({ id, short }, { classes }) => {
+      const led = classes.filter(({ teachers }) => teachers.includes(id)).map(({ name }) => name);
+      return led.length === 0 ? short : `${short}, leitet ${led.join(", ")}`;
+    },
+    columns: (h) => ["Fächer", "Stunden", WeekHead(h, "Nicht da")],
+    legend: "nicht da",
     cells: (h, teacher, data) => [
       Chips(
         h,
         data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
         teacher.subjects,
       ),
-      teacher.hours === null ? "" : hoursInGerman(teacher.hours),
-      lessonsInShort(teacher.absences, data.term?.periods ?? []),
+      teacher.hours === null
+        ? ""
+        : HoursBar(h, teacher.hours, Math.max(...data.teachers.map(({ hours }) => hours ?? 0))),
+      Week(h, {
+        periods: data.term?.periods ?? [],
+        isFree: (lesson) => !includes(teacher.absences, lesson),
+        text: lessonsInShort(teacher.absences, data.term?.periods ?? []) || "Immer da",
+      }),
     ],
     hint: (h, data, school) =>
       data.term === null
-        ? {
-            blocks: true,
-            text: h.span(
-              "Eine Lehrkraft hat Stunden in einem Halbjahr. Legen Sie deshalb zuerst die ",
-              h.a
-                .attr(
-                  "href",
-                  AppRoute.print(AppRoute.SchoolPart({ params: { id: school, part: "times" } })),
-                )
-                .children("Zeiten"),
-              " fest.",
-            ),
-          }
+        ? h.span(
+            "Eine Lehrkraft hat Stunden in einem Halbjahr. Legen Sie deshalb zuerst die ",
+            h.a
+              .attr(
+                "href",
+                AppRoute.print(AppRoute.SchoolPart({ params: { id: school, part: "times" } })),
+              )
+              .children("Zeiten"),
+            " fest.",
+          )
         : undefined,
   },
   (h, { key, school, data, one, onEmit }) =>

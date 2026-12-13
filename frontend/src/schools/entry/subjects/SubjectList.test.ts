@@ -1,5 +1,6 @@
 import { HtmlCommand } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { Refused } from "../../../accounts/Api.ts";
@@ -10,14 +11,39 @@ const subjects = [
   { id: 7, name: "Deutsch" },
   { id: 8, name: "Sport" },
 ];
+const school = {
+  subjects,
+  classes: [{ id: 1, name: "3a", curriculum: 5, room: null, teachers: [] }],
+  curricula: [
+    {
+      id: 5,
+      track: "Grundschule",
+      first_grade: 3,
+      last_grade: 4,
+      subjects: [{ subject: 7, hours: 5.5 }],
+    },
+  ],
+  rooms: [{ id: 4, name: "Turnhalle", units_at_once: 2, subjects: [8], lessons: null }],
+  teachers: [{ id: 7, name: "Adler", short: "Adl", hours: 25, subjects: [7], absences: [] }],
+  term: null,
+};
 const row = (name: string) => HtmlLocator.role("button", { name });
 const alert = HtmlLocator.role("alert");
 
 describe("SubjectList", () => {
+  it.effect("says how much the classes need of a subject, who teaches it and where", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", subjects).loaded("data", school);
+      for (const text of ["5,5", "Adler", "Turnhalle"]) s.expect(Locator.text(text)).toExist();
+    }),
+  );
+
   it.effect("opens the subject that is clicked and closes it after the rename", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", subjects)
+      s.loaded("data", school)
+        .loaded("subjects", subjects)
         .click(row("Deutsch"))
         .expect(row("Deutsch"))
         .toHaveAttribute("aria-current", "true")
@@ -30,7 +56,8 @@ describe("SubjectList", () => {
   it.effect("keeps the panel open while one subject after another is added", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", [])
+      s.loaded("data", school)
+        .loaded("subjects", [])
         .click(row("Fach hinzufügen"))
         .childEmit(SubjectForm, "new", SubjectFormEvents.Saved())
         .loaded("subjects", subjects)
@@ -43,7 +70,8 @@ describe("SubjectList", () => {
   it.effect("says so when the open subject goes away", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", subjects)
+      s.loaded("data", school)
+        .loaded("subjects", subjects)
         .click(row("Deutsch"))
         .loaded("subjects", subjects.slice(1))
         .expect(alert)
@@ -54,7 +82,8 @@ describe("SubjectList", () => {
   it.effect("removes a subject, and says why when it cannot", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", subjects)
+      s.loaded("data", school)
+        .loaded("subjects", subjects)
         .click(row("Sport"))
         .childEmit(SubjectForm, "8", SubjectFormEvents.RequestedRemove())
         .expectExact(RemoveSubject);
@@ -74,7 +103,8 @@ describe("SubjectList", () => {
   it.effect("keeps the list and the open subject when it does not load again", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", subjects)
+      s.loaded("data", school)
+        .loaded("subjects", subjects)
         .click(row("Deutsch"))
         .loadFailed("subjects", new Refused({ reason: "down" }))
         .expect(alert)
@@ -89,7 +119,8 @@ describe("SubjectList", () => {
   it.effect("keeps the form until the server has answered", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", subjects)
+      s.loaded("data", school)
+        .loaded("subjects", subjects)
         .click(row("Fach hinzufügen"))
         .childEmit(SubjectForm, "new", SubjectFormEvents.StartedSaving())
         .expect(row("Deutsch"))
@@ -104,7 +135,8 @@ describe("SubjectList", () => {
   it.effect("frees the list when the subject that is being renamed goes away", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
-      s.loaded("subjects", subjects)
+      s.loaded("data", school)
+        .loaded("subjects", subjects)
         .click(row("Deutsch"))
         .childEmit(SubjectForm, "7", SubjectFormEvents.StartedSaving())
         .expect(row("Sport"))

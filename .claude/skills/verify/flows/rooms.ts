@@ -9,13 +9,13 @@ export async function rooms(view: Bun.WebView) {
   await press("Raum hinzufügen");
   await write("Name", "204");
   await press("Hinzufügen");
-  await shows(".records tbody", "2041");
+  await shows(".records tbody", "2041 KlasseImmer");
   await press("Raum hinzufügen");
   await write("Name", "Turnhalle");
   await write("Wie viele", "3");
   await pick("Fach hinzufügen", "Musik");
   await press("Hinzufügen");
-  await shows(".records tbody tr:last-child", "TurnhalleMusik3");
+  await shows(".records tbody tr:last-child", "TurnhalleMusik3 Klassen");
   await press("Turnhalle");
   await pictures("rooms");
   await write("Name", "204");
@@ -27,7 +27,7 @@ export async function rooms(view: Bun.WebView) {
   await choose("Verfügbar", "Nur in bestimmten Stunden");
   for (const lesson of [3, 4]) await view.click(`.presence [aria-label="Dienstag, ${lesson}. Stunde verfügbar"]`);
   await press("Hinzufügen");
-  await shows(".records tbody", "Schwimmbad1Di 3., 4. Std.");
+  await shows(".records tbody", "Schwimmbad1 KlasseDi 3., 4. Std.");
   await press("Schwimmbad");
   await pictures("pool");
   await press("Abbrechen");

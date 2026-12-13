@@ -7,6 +7,7 @@
   --rail: #f7f7f5;
   --surface: #f1f1ed;
   --surface-hover: #e6e6e0;
+  --line: #e4e4df;
   --edge: #85857d;
   --ink: #14171a;
   --ink-hover: #2b3036;
@@ -439,6 +440,11 @@ main:has(.app) {
   align-items: center;
   gap: 0.75rem 0.5rem;
   min-height: 4rem;
+  padding: 0.5rem 0 0.75rem;
+}
+
+.head p {
+  margin-top: 0.35rem;
 }
 
 .head h1 {
@@ -461,30 +467,8 @@ main:has(.app) {
   padding-top: 0.75rem;
 }
 
-.rows {
-  margin: 0 -0.75rem;
-  padding: 0;
-  list-style: none;
-}
-
-.rows button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 3.125rem;
-  padding: 0.5rem 0.75rem;
-  border: 0;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.rows button:hover {
-  background: var(--rail);
-}
-
-.rows button[aria-current] {
-  background: var(--surface);
+.work:not(:has(> .edit)) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .subject {
@@ -527,14 +511,16 @@ main:has(.app) {
 
 .list th,
 .list td {
-  height: 3.125rem;
-  padding: 0.25rem 0.75rem;
+  height: 4rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--line);
   font-weight: 400;
   overflow-wrap: anywhere;
 }
 
 .list thead th {
   height: 2rem;
+  border-top: 0;
   color: var(--muted);
   font-size: 0.81rem;
   white-space: nowrap;
@@ -543,6 +529,94 @@ main:has(.app) {
 .list tbody th {
   font-size: 0.94rem;
   font-weight: 600;
+}
+
+.note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.81rem;
+  font-weight: 400;
+}
+
+.records b {
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.hours-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.hours-bar b {
+  flex: none;
+  width: 2.25rem;
+  text-align: right;
+}
+
+.hours-bar > span {
+  width: 5.25rem;
+  background: var(--surface-hover);
+}
+
+.hours-bar span span {
+  display: block;
+  height: 0.5rem;
+  background: var(--ink);
+}
+
+.hours-bar .strip {
+  --hour: 0.6rem;
+  display: flex;
+  width: max-content;
+  background: none;
+}
+
+.hours-bar .strip span {
+  flex: none;
+  width: calc(var(--hours) * var(--hour));
+  height: 1.25rem;
+  border-right: 1px solid var(--ground);
+}
+
+.mini-week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1.625rem);
+  gap: 4px;
+  text-align: center;
+}
+
+.mini-week span {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+
+.mini-week i,
+.legend i {
+  height: 5px;
+  background: #dcdcd4;
+}
+
+.mini-week .taken,
+.legend i {
+  background: var(--ink);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  color: var(--muted);
+  font-size: 0.81rem;
+}
+
+.legend i {
+  width: 1.625rem;
 }
 
 .school {
@@ -926,6 +1000,10 @@ legend {
 }
 
 @media (max-width: 60rem) {
+  .app .bar {
+    padding-block: 0.5rem;
+  }
+
   .work {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1032,10 +1110,6 @@ legend {
     width: 100%;
   }
 
-  .app .bar {
-    padding-block: 0.5rem;
-  }
-
   .work {
     padding-top: 1.5rem;
   }
@@ -1049,11 +1123,26 @@ legend {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     padding: 0.5rem 0;
+    border-top: 1px solid var(--line);
   }
 
   .list th,
   .list td {
     height: auto;
+    border: 0;
+  }
+
+  .subjects td:nth-child(2) {
+    order: 0;
+  }
+
+  .subjects td:nth-child(n + 3) {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .hours-bar .strip {
+    --hour: 0.4rem;
   }
 
   .schools td:nth-child(3) {
