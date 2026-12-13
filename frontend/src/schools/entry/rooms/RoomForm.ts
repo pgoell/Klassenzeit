@@ -24,10 +24,14 @@ export const RoomFormMessage = UiSchema.TaggedEnum({
   UpdatedUnitsAtOnce: { value: Schema.String },
   ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
   SubmittedPanel: {},
+  ChangedWaiting: { waiting: Schema.Boolean },
   ClosedPanel: {},
 });
 
-export const RoomFormEvents = UiSchema.TaggedEnum({ Closed: {} });
+export const RoomFormEvents = UiSchema.TaggedEnum({
+  ChangedWaiting: { waiting: Schema.Boolean },
+  Closed: {},
+});
 
 export const RoomForm = Html.component({
   name: "RoomForm",
@@ -51,6 +55,7 @@ export const RoomForm = Html.component({
       $.evolve({ form: (form) => RoomValidation.change(form, "unitsAtOnce", value) }),
     ChangedSubjects: ($, { subjects }) => $.evolve({ subjects }),
     SubmittedPanel: ($) => $.evolve({ form: RoomValidation.submit }),
+    ChangedWaiting: ($, { waiting }) => $.emit(RoomFormEvents.ChangedWaiting({ waiting })),
     ClosedPanel: ($) => $.emit(RoomFormEvents.Closed()),
   },
   view: (h, { form, subjects }) => {
@@ -71,6 +76,7 @@ export const RoomForm = Html.component({
       },
       onEmit: {
         Submitted: () => RoomFormMessage.SubmittedPanel(),
+        ChangedWaiting: ({ waiting }) => RoomFormMessage.ChangedWaiting({ waiting }),
         Closed: () => RoomFormMessage.ClosedPanel(),
       },
       slots: {
