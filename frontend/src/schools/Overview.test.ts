@@ -72,4 +72,26 @@ describe("Overview", () => {
         .toHaveText("Die Schulen lassen sich gerade nicht laden.");
     }),
   );
+
+  it.effect("keeps the form until the server has answered, and frees the list when it goes", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(OverviewNoDeps, { email: "admin@example.com" });
+      const answer = { email: "admin@example.com", admin: true };
+      const button = (name: string) => HtmlLocator.role("button", { name });
+      s.loaded("schools", { ...answer, schools: [bergschule, lindenschule] })
+        .click(button("Lindenschule bearbeiten"))
+        .childEmit(SchoolForm, "1", SchoolFormEvents.StartedSaving())
+        .expect(button("Bergschule bearbeiten"))
+        .toBeDisabled()
+        .expect(button("Schule anlegen"))
+        .toBeDisabled()
+        .childEmit(SchoolForm, "1", SchoolFormEvents.Refused())
+        .expect(button("Bergschule bearbeiten"))
+        .toBeDisabled(false)
+        .childEmit(SchoolForm, "1", SchoolFormEvents.StartedSaving())
+        .loaded("schools", { ...answer, schools: [bergschule] })
+        .expect(button("Bergschule bearbeiten"))
+        .toBeDisabled(false);
+    }),
+  );
 });

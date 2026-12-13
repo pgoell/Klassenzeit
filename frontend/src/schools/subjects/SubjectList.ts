@@ -60,23 +60,27 @@ export const SubjectListNoDeps = Html.component({
 }).make({
   init: () => ({ open: null, busy: false, error: "" }),
   update: {
-    ClickedAdd: ($) => $.evolve({ open: "new", error: "" }),
-    FinishedAdd: ($) => $.evolve({ open: null }).run(focus(AddButton)),
-    ClickedSubject: ($, { subject }) => $.evolve({ open: subject, error: "" }),
-    FinishedRename: ($, { subject }) => $.evolve({ open: null }).run(focus(Row.at(`${subject}`))),
+    ClickedAdd: ($) => $.evolve({ open: "new", busy: false, error: "" }),
+    FinishedAdd: ($) => $.evolve({ open: null, busy: false }).run(focus(AddButton)),
+    ClickedSubject: ($, { subject }) => $.evolve({ open: subject, busy: false, error: "" }),
+    FinishedRename: ($, { subject }) =>
+      $.evolve({ open: null, busy: false }).run(focus(Row.at(`${subject}`))),
     RequestedRemove: ($, { subject }) =>
       $.evolve({ error: "" }).run(RemoveSubject.make({ school: $.props.school, subject })),
     SucceededRemoveSubject: ($, { subject }) =>
-      $.model.open === subject ? $.evolve({ open: null }).run(focus(AddButton)) : $.model,
+      $.model.open === subject
+        ? $.evolve({ open: null, busy: false }).run(focus(AddButton))
+        : $.model,
     StartedSaving: ($) => $.evolve({ busy: true }),
     SettledForm: ($) => $.evolve({ busy: false }),
     FailedRemoveSubject: ($, { reason }) => $.evolve({ error: reason }),
   },
-  view: (h, { open, busy, error }) => {
+  view: (h, { open, error, ...model }) => {
     const { school } = h.props;
     const result = h.queries.subjects;
     const subjects = Option.getOrNull(AsyncResult.value(result));
     const subject = subjects?.find(({ id }) => id === open);
+    const busy = model.busy && (open === "new" || subject !== undefined);
     return h.div(
       h.div
         .class("head")

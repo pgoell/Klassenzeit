@@ -100,4 +100,21 @@ describe("SubjectList", () => {
         .resolve(HtmlCommand.Focus, { found: true });
     }),
   );
+
+  it.effect("frees the list when the subject that is being renamed goes away", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", subjects)
+        .click(row("Deutsch"))
+        .childEmit(SubjectForm, "7", SubjectFormEvents.StartedSaving())
+        .expect(row("Sport"))
+        .toBeDisabled()
+        .loaded("subjects", subjects.slice(1))
+        .expect(row("Sport"))
+        .toBeDisabled(false)
+        .click(row("Sport"))
+        .expect(row("Fach hinzufügen"))
+        .toBeDisabled(false);
+    }),
+  );
 });

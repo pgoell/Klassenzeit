@@ -31,7 +31,13 @@ export const SchoolFormMessage = UiSchema.TaggedEnum({
   FailedSaveSchool: { reason: Schema.String },
 });
 
-export const SchoolFormEvents = UiSchema.TaggedEnum({ Saved: {}, Cancelled: {} });
+export const SchoolFormEvents = UiSchema.TaggedEnum({
+  /** The server has something to answer, so the form has to stay until `Saved` or `Refused`. */
+  StartedSaving: {},
+  Saved: {},
+  Refused: {},
+  Cancelled: {},
+});
 
 export class SaveSchool extends Command.Service<SaveSchool>()("schools/SaveSchool", {
   args: { school: Schema.NullOr(Schema.Number), name: Schema.String, state: Schema.String },
@@ -76,9 +82,9 @@ export const SchoolFormNoDeps = Html.component({
       return Option.match(SchoolValidation.validate(form).value, {
         onNone: () => $.evolve({ form }),
         onSome: ({ name, state }) =>
-          $.set({ form, sending: true }).run(
-            SaveSchool.make({ school: $.props.school?.id ?? null, name: name.trim(), state }),
-          ),
+          $.set({ form, sending: true })
+            .emit(SchoolFormEvents.StartedSaving())
+            .run(SaveSchool.make({ school: $.props.school?.id ?? null, name: name.trim(), state })),
       });
     },
     ClickedCancel: ($) => $.emit(SchoolFormEvents.Cancelled()),
@@ -87,7 +93,7 @@ export const SchoolFormNoDeps = Html.component({
       $.evolve({
         sending: false,
         form: (form) => SchoolValidation.reject(form, { name: [reason] }),
-      }),
+      }).emit(SchoolFormEvents.Refused()),
   },
   view: (h, model) => {
     const { name, state } = SchoolValidation.validate(model.form).fields;
