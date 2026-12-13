@@ -24,7 +24,11 @@ export const RoomsPageNoDeps = recordPage(
       const here = classes.filter(({ room }) => room === id).map(({ name }) => name);
       return here.length === 0 ? "" : `Klassenraum der ${here.join(", ")}`;
     },
-    columns: (h) => ["Fachraum für", "Gleichzeitig", WeekHead(h, "Verfügbar")],
+    columns: (h, { term }) => [
+      "Fachraum für",
+      "Gleichzeitig",
+      ...(term === null ? [] : [WeekHead(h, "Verfügbar")]),
+    ],
     legend: "nicht verfügbar",
     cells: (h, room, data) => [
       Chips(
@@ -33,14 +37,18 @@ export const RoomsPageNoDeps = recordPage(
         room.subjects,
       ),
       room.units_at_once === 1 ? "1 Klasse" : `${room.units_at_once} Klassen`,
-      Week(h, {
-        periods: data.term?.periods ?? [],
-        isFree: (lesson) => room.lessons === null || includes(room.lessons, lesson),
-        text:
-          room.lessons === null
-            ? "Immer"
-            : lessonsInShort(room.lessons, data.term?.periods ?? []) || "Nie",
-      }),
+      ...(data.term === null
+        ? []
+        : [
+            Week(h, {
+              periods: data.term.periods,
+              isFree: (lesson) => room.lessons === null || includes(room.lessons, lesson),
+              text:
+                room.lessons === null
+                  ? "Immer"
+                  : lessonsInShort(room.lessons, data.term.periods) || "Nie",
+            }),
+          ]),
     ],
   },
   (h, { key, school, data, one, onEmit }) =>

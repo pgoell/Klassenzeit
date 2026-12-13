@@ -22,19 +22,19 @@ export const HoursBar = <M>(h: Html.H<M>, hours: number, highest: number) =>
         ),
     );
 
-/** The subjects of a class side by side, each as wide as its hours. */
+/** The subjects of a class side by side, each as wide as its hours. The text says the same. */
 export const SubjectStrip = <M>(
   h: Html.H<M>,
   subjects: ReadonlyArray<{ readonly name: string; readonly hours: number }>,
 ) =>
   h.span
     .class("strip")
-    .attr("aria-hidden", "true")
+    .attr("style", `--hours:${subjects.reduce((sum, { hours }) => sum + hours, 0)}`)
     .children(
+      h.span
+        .class("hidden")
+        .children(subjects.map(({ name, hours }) => `${name} ${hoursInGerman(hours)}`).join(", ")),
       subjects.map(({ name, hours }) =>
-        h.span.key(name).attrs({
-          title: `${name} ${hoursInGerman(hours)}`,
-          style: `--hours:${hours};background:${colourOf(name)}`,
-        }),
+        h.i.key(name).attr("style", `flex-grow:${hours};background:${colourOf(name)}`),
       ),
     );

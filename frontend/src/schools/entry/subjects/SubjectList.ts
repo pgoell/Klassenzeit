@@ -52,7 +52,6 @@ const uses = (
   data: typeof Data.Type | null,
 ) => {
   if (data === null) return [1, 2, 3].map((column) => h.td.key(`${column}`));
-  const needed = neededHours(data, subject);
   const highest = Math.max(0, ...data.subjects.map(({ id }) => neededHours(data, id)));
   const names = (all: ReadonlyArray<{ name: string; subjects: ReadonlyArray<number> }>) =>
     all
@@ -60,7 +59,7 @@ const uses = (
       .map(({ name }) => name)
       .join(", ");
   return [
-    h.td.key("hours").children(needed === 0 ? "" : HoursBar(h, needed, highest)),
+    h.td.key("hours").children(HoursBar(h, neededHours(data, subject), highest)),
     h.td.key("teachers").children(names(data.teachers)),
     h.td.key("rooms").children(names(data.rooms)),
   ];
@@ -131,6 +130,10 @@ export const SubjectListNoDeps = Html.component({
         ),
       AsyncResult.isFailure(result) &&
         h.p.attr("role", "alert").children("Die Fächer lassen sich gerade nicht laden."),
+      AsyncResult.isFailure(h.queries.data) &&
+        h.p
+          .attr("role", "alert")
+          .children("Stunden, Lehrkräfte und Räume lassen sich gerade nicht laden."),
       error !== "" && h.p.attr("role", "alert").children(error),
       typeof open === "number" &&
         subjects !== null &&

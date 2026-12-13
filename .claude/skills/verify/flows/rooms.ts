@@ -28,7 +28,9 @@ export async function rooms(view: Bun.WebView) {
   for (const lesson of [3, 4]) await view.click(`.presence [aria-label="Dienstag, ${lesson}. Stunde verfügbar"]`);
   await press("Hinzufügen");
   await shows(".records tbody", "Schwimmbad1 KlasseDi 3., 4. Std.");
-  await press("Schwimmbad");
+  const [x, y] = await view.evaluate<[number, number]>(`(() => { const week = document.querySelector(".records tbody tr:nth-child(2) .mini-week").getBoundingClientRect(); return [week.x + week.width / 2, week.y + week.height / 2]; })()`);
+  await view.click(x, y);
+  await shows(".edit h2", "Schwimmbad");
   await pictures("pool");
   await press("Abbrechen");
 }

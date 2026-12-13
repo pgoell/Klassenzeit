@@ -37,6 +37,21 @@ describe("RoomsPage", () => {
   );
 });
 
+describe("RoomsPage of a school without times", () => {
+  it.effect("leaves the week out", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(RoomsPageNoDeps, { school: 1 });
+      s.loaded("data", { ...data, rooms: [{ ...pool, lessons: null }] })
+        .expect(HtmlLocator.role("button", { name: "Schwimmbad" }))
+        .toExist()
+        .expect(Locator.text("nicht verfügbar"))
+        .toBeAbsent()
+        .expect(Locator.text("Immer"))
+        .toBeAbsent();
+    }),
+  );
+});
+
 describe("RoomForm", () => {
   it.effect("is always free until someone chooses its lessons", () =>
     Effect.gen(function* () {

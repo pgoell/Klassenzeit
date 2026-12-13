@@ -38,7 +38,7 @@ describe("ClassesPage", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(ClassesPageNoDeps, { school: 1 });
       s.loaded("data", data);
-      for (const text of ["Adler", "204", "Grundschule, Klasse 3 und 4"]) {
+      for (const text of ["Adler", "204", "Grundschule, Klasse 3 und 4", "Deutsch 6,5, Musik 1"]) {
         s.expect(Locator.text(text)).toExist();
       }
       s.click(button("3a"))

@@ -39,6 +39,18 @@ describe("SubjectList", () => {
     }),
   );
 
+  it.effect("keeps the list and says so when what belongs to the subjects does not load", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", subjects)
+        .loadFailed("data", new Refused({ reason: "down" }))
+        .expect(alert)
+        .toHaveText("Stunden, Lehrkräfte und Räume lassen sich gerade nicht laden.")
+        .expect(row("Sport"))
+        .toExist();
+    }),
+  );
+
   it.effect("opens the subject that is clicked and closes it after the rename", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });

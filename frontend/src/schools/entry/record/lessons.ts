@@ -7,8 +7,10 @@ export const schoolDays = days.slice(0, 5);
 type Lessons = ReadonlyArray<typeof Lesson.Type>;
 export type Periods = (typeof Term.Type)["periods"];
 
+const numbersOf = (periods: Periods) => [...new Set(periods.map(({ number }) => number))];
+
 /** The numbers of the lessons on a weekday. */
-export const lessonsOf = (periods: Periods, weekday: number) =>
+const lessonsOf = (periods: Periods, weekday: number) =>
   periods.filter(({ weekdays }) => weekdays.includes(weekday)).map(({ number }) => number);
 
 export const includes = (lessons: Lessons, { weekday, period }: typeof Lesson.Type) =>
@@ -31,7 +33,7 @@ export const LessonGrid = <M>(
   h.div.class("presence").children(
     h.span(),
     schoolDays.map((day) => h.span.key(day).children(day.slice(0, 2))),
-    [...new Set(options.periods.map(({ number }) => number))].flatMap((period) => [
+    numbersOf(options.periods).flatMap((period) => [
       h.b.key(`${period}`).children(`${period}`),
       ...schoolDays.map((day, index) => {
         const lesson = { weekday: index + 1, period };
@@ -76,7 +78,10 @@ export const WeekHead = <M>(h: Html.H<M>, label: string) =>
     schoolDays.map((day) => h.span.key(day).attr("aria-hidden", "true").children(day.slice(0, 2))),
   );
 
-/** A week as small as a thumbnail, dark where a lesson is taken away. `text` says the same. */
+/**
+ * A week as small as a thumbnail, dark where a lesson is taken away and empty where there is
+ * none, so that a row is the same lesson on every day. `text` says the same.
+ */
 export const Week = <M>(
   h: Html.H<M>,
   options: {
@@ -84,22 +89,23 @@ export const Week = <M>(
     readonly isFree: (lesson: typeof Lesson.Type) => boolean;
     readonly text: string;
   },
-) =>
-  h.span
-    .class("mini-week")
-    .attr("title", options.text)
-    .children(
-      h.span.class("hidden").children(options.text),
-      schoolDays.map((day, index) =>
-        h.span
-          .key(day)
-          .attr("aria-hidden", "true")
-          .children(
-            lessonsOf(options.periods, index + 1).map((period) =>
-              h.i
-                .key(`${period}`)
-                .class(options.isFree({ weekday: index + 1, period }) ? "" : "taken"),
-            ),
+) => {
+  const { periods, isFree, text } = options;
+  const look = (lesson: typeof Lesson.Type) => {
+    if (!takesPlace(periods, lesson)) return "none";
+    return isFree(lesson) ? "" : "taken";
+  };
+  return h.span.class("mini-week").children(
+    h.span.class("hidden").children(text),
+    schoolDays.map((day, index) =>
+      h.span
+        .key(day)
+        .attr("aria-hidden", "true")
+        .children(
+          numbersOf(periods).map((period) =>
+            h.i.key(`${period}`).class(look({ weekday: index + 1, period })),
           ),
-      ),
-    );
+        ),
+    ),
+  );
+};

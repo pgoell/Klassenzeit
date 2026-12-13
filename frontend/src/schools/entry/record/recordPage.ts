@@ -31,7 +31,10 @@ export interface Words<One> {
   /** A few more words below the name. */
   readonly note: (one: One, data: SchoolData) => string;
   /** The heads of the columns after the name. */
-  readonly columns: (h: H) => ReadonlyArray<View.Input<typeof RecordPageMessage.Type>>;
+  readonly columns: (
+    h: H,
+    data: SchoolData,
+  ) => ReadonlyArray<View.Input<typeof RecordPageMessage.Type>>;
   /** What a dark lesson in a small week means, when there is such a column. */
   readonly legend?: string;
   readonly all: (data: SchoolData) => ReadonlyArray<One>;
@@ -71,7 +74,7 @@ const list = <One extends { readonly id: number; readonly name: string }>(
           h.tr.children(
             h.th.attr("scope", "col").children("Name"),
             words
-              .columns(h)
+              .columns(h, data)
               .map((column, index) => h.th.key(`${index}`).attr("scope", "col").children(column)),
           ),
         ),
@@ -97,6 +100,7 @@ const list = <One extends { readonly id: number; readonly name: string }>(
         ),
       ),
     words.legend !== undefined &&
+      data.term !== null &&
       h.p.class("legend").children(h.i.attr("aria-hidden", "true"), words.legend),
   );
 };

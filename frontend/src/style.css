@@ -364,7 +364,7 @@ main:has(.app) {
 
 .app .bar {
   min-height: 3.5rem;
-  padding-block: 0;
+  padding-block: 0.5rem;
 }
 
 .app .brand {
@@ -460,6 +460,7 @@ main:has(.app) {
 }
 
 .work {
+  --hour: 0.25rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21.25rem;
   align-items: start;
@@ -468,6 +469,7 @@ main:has(.app) {
 }
 
 .work:not(:has(> .edit)) {
+  --hour: 0.6rem;
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -552,8 +554,9 @@ main:has(.app) {
 
 .hours-bar b {
   flex: none;
-  width: 2.25rem;
+  min-width: 2.75rem;
   text-align: right;
+  white-space: nowrap;
 }
 
 .hours-bar > span {
@@ -568,21 +571,18 @@ main:has(.app) {
 }
 
 .hours-bar .strip {
-  --hour: 0.6rem;
   display: flex;
-  width: max-content;
+  gap: 1px;
+  width: min(var(--hours) * var(--hour), 30 * var(--hour));
   background: none;
 }
 
-.hours-bar .strip span {
-  flex: none;
-  width: calc(var(--hours) * var(--hour));
+.strip i {
+  flex-basis: 0;
   height: 1.25rem;
-  border-right: 1px solid var(--ground);
 }
 
 .mini-week {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(5, 1.625rem);
   gap: 4px;
@@ -599,6 +599,10 @@ main:has(.app) {
 .legend i {
   height: 5px;
   background: #dcdcd4;
+}
+
+.mini-week .none {
+  background: none;
 }
 
 .mini-week .taken,
@@ -1000,10 +1004,6 @@ legend {
 }
 
 @media (max-width: 60rem) {
-  .app .bar {
-    padding-block: 0.5rem;
-  }
-
   .work {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1120,7 +1120,7 @@ legend {
 
   .list tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) fit-content(58%);
     align-items: center;
     padding: 0.5rem 0;
     border-top: 1px solid var(--line);
@@ -1132,6 +1132,10 @@ legend {
     border: 0;
   }
 
+  .work:not(:has(> .edit)) {
+    --hour: 0.25rem;
+  }
+
   .subjects td:nth-child(2) {
     order: 0;
   }
@@ -1139,10 +1143,6 @@ legend {
   .subjects td:nth-child(n + 3) {
     grid-column: 1 / -1;
     order: 1;
-  }
-
-  .hours-bar .strip {
-    --hour: 0.4rem;
   }
 
   .schools td:nth-child(3) {
