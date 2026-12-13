@@ -37,17 +37,19 @@ describe("RoomsPage", () => {
   );
 });
 
-describe("RoomsPage of a school without times", () => {
-  it.effect("leaves the week out", () =>
+describe("the small week of a room", () => {
+  it.effect("is there only once the school has times", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(RoomsPageNoDeps, { school: 1 });
-      s.loaded("data", { ...data, rooms: [{ ...pool, lessons: null }] })
-        .expect(HtmlLocator.role("button", { name: "Schwimmbad" }))
-        .toExist()
-        .expect(Locator.text("nicht verfügbar"))
-        .toBeAbsent()
-        .expect(Locator.text("Immer"))
-        .toBeAbsent();
+      const rooms = [{ ...pool, lessons: null }];
+      for (const text of ["Immer", "nicht verfügbar"]) {
+        s.loaded("data", { ...data, rooms, term })
+          .expect(Locator.text(text))
+          .toExist()
+          .loaded("data", { ...data, rooms })
+          .expect(Locator.text(text))
+          .toBeAbsent();
+      }
     }),
   );
 });

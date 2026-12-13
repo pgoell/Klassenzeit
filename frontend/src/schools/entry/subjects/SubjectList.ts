@@ -50,9 +50,9 @@ const uses = (
   h: Html.H<typeof SubjectListMessage.Type>,
   subject: number,
   data: typeof Data.Type | null,
+  highest: number | null,
 ) => {
-  if (data === null) return [1, 2, 3].map((column) => h.td.key(`${column}`));
-  const highest = Math.max(0, ...data.subjects.map(({ id }) => neededHours(data, id)));
+  if (data === null || highest === null) return [1, 2, 3].map((column) => h.td.key(`${column}`));
   const names = (all: ReadonlyArray<{ name: string; subjects: ReadonlyArray<number> }>) =>
     all
       .filter(({ subjects }) => subjects.includes(subject))
@@ -107,6 +107,7 @@ export const SubjectListNoDeps = Html.component({
     const result = h.queries.subjects;
     const subjects = Option.getOrNull(AsyncResult.value(result));
     const data = Option.getOrNull(AsyncResult.value(h.queries.data));
+    const highest = data && Math.max(0, ...data.subjects.map(({ id }) => neededHours(data, id)));
     const subject = subjects?.find(({ id }) => id === open);
     const busy = model.busy && (open === "new" || subject !== undefined);
     return h.div(
@@ -169,7 +170,7 @@ export const SubjectListNoDeps = Html.component({
                               .children(name),
                           ),
                       ),
-                      uses(h, id, data),
+                      uses(h, id, data, highest),
                     ),
                 ),
               ),
