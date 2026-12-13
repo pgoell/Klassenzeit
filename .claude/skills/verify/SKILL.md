@@ -45,7 +45,7 @@ The flows that must always work are the functions in `flows/`, which `drive.ts` 
 - The admin and the planner each open the school and add, rename and delete a subject. Someone else who opens its address does not see it.
 - The planner takes the suggested lesson times, changes them and finds them after a reload.
 - The planner adds teachers with hours and subjects, marks when one is away, and deletes one.
-- The planner adds a classroom and a gym.
+- The planner adds a classroom, a gym, and a pool that is free in two lessons.
 - The planner adds a Stundentafel and a class, and cannot delete the room of that class.
 - The planner writes and records feedback, and the admin reads, plays and deletes it.
 
@@ -60,7 +60,7 @@ Each run writes `target/verify/<time>/`, which git ignores:
 - `subjects-*.png`, `rename-*.png`: the page of a school with its subjects, for the admin and the planner
 - `times.png`: the lesson times
 - `teachers.png`: the teachers, with one open
-- `rooms.png`: the rooms, with one open
+- `rooms.png`, `pool.png`: the rooms, with one open
 - `curricula.png`, `classes.png`: the Stundentafeln and the classes, with one open
 - `feedback-*.png`: the dialog while it records and after it, and the page where the admin reads it
 - `delete-school.png`: the question before a school is deleted

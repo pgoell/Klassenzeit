@@ -2,9 +2,10 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
+import { includes, LessonGrid, toggled } from "../record/lessons.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
-import { Data, Room } from "../SchoolData.ts";
+import { Data, Room, takesPlace } from "../SchoolData.ts";
 import { colourOf } from "../subjects/colour.ts";
 
 const RoomValidation = Validation.make({
@@ -23,6 +24,8 @@ export const RoomFormMessage = UiSchema.TaggedEnum({
   UpdatedName: { value: Schema.String },
   UpdatedUnitsAtOnce: { value: Schema.String },
   ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
+  ChangedLimited: { limited: Schema.Boolean },
+  ToggledLesson: { weekday: Schema.Number, period: Schema.Number },
   SubmittedPanel: {},
   ChangedWaiting: { waiting: Schema.Boolean },
   ClosedPanel: {},
@@ -36,7 +39,11 @@ export const RoomFormEvents = UiSchema.TaggedEnum({
 export const RoomForm = Html.component({
   name: "RoomForm",
   props: Schema.Struct({ school: Schema.Number, data: Data, room: Schema.NullOr(Room) }),
-  model: Schema.Struct({ form: RoomValidation.State, subjects: Room.fields.subjects }),
+  model: Schema.Struct({
+    form: RoomValidation.State,
+    subjects: Room.fields.subjects,
+    lessons: Room.fields.lessons,
+  }),
   message: RoomFormMessage,
   events: RoomFormEvents,
   restore: false,
@@ -47,6 +54,7 @@ export const RoomForm = Html.component({
       unitsAtOnce: `${$.props.room?.units_at_once ?? 1}`,
     }),
     subjects: $.props.room?.subjects ?? [],
+    lessons: $.props.room?.lessons ?? null,
   }),
   update: {
     UpdatedName: ($, { value }) =>
@@ -54,12 +62,16 @@ export const RoomForm = Html.component({
     UpdatedUnitsAtOnce: ($, { value }) =>
       $.evolve({ form: (form) => RoomValidation.change(form, "unitsAtOnce", value) }),
     ChangedSubjects: ($, { subjects }) => $.evolve({ subjects }),
+    ChangedLimited: ($, { limited }) => $.evolve({ lessons: limited ? [] : null }),
+    ToggledLesson: ($, { weekday, period }) =>
+      $.evolve({ lessons: (lessons) => toggled(lessons ?? [], { weekday, period }) }),
     SubmittedPanel: ($) => $.evolve({ form: RoomValidation.submit }),
     ChangedWaiting: ($, { waiting }) => $.emit(RoomFormEvents.ChangedWaiting({ waiting })),
     ClosedPanel: ($) => $.emit(RoomFormEvents.Closed()),
   },
-  view: (h, { form, subjects }) => {
+  view: (h, { form, subjects, lessons }) => {
     const { school, data, room } = h.props;
+    const periods = data.term?.periods ?? [];
     const { fields } = RoomValidation.validate(form);
     const valid = Option.getOrNull(RoomValidation.validate(RoomValidation.submit(form)).value);
     return RecordPanel(h, {
@@ -72,6 +84,7 @@ export const RoomForm = Html.component({
           name: valid.name,
           units_at_once: Number(valid.unitsAtOnce),
           subjects: stillThere(subjects, data.subjects),
+          lessons: lessons?.filter((lesson) => takesPlace(periods, lesson)) ?? null,
         },
       },
       onEmit: {
@@ -107,6 +120,31 @@ export const RoomForm = Html.component({
             onChange: (subjects) => RoomFormMessage.ChangedSubjects({ subjects }),
           }),
           h.p.class("state").children("Ein gewöhnliches Klassenzimmer braucht hier kein Fach."),
+          data.term !== null &&
+            h.label.children(
+              "Verfügbar",
+              h.select
+                .attr("aria-label", "Verfügbar")
+                .value(lessons === null ? "always" : "limited")
+                .on("change", ({ value }) =>
+                  RoomFormMessage.ChangedLimited({ limited: value === "limited" }),
+                )
+                .children(
+                  h.option.attr("value", "always").children("Immer"),
+                  h.option.attr("value", "limited").children("Nur in bestimmten Stunden"),
+                ),
+            ),
+          lessons !== null &&
+            h.div.children(
+              h.p
+                .class("state")
+                .children("Tippen Sie auf die Stunden, in denen Sie den Raum nutzen können."),
+              LessonGrid(h, {
+                periods,
+                isFree: (lesson) => includes(lessons, lesson),
+                onToggle: (lesson) => RoomFormMessage.ToggledLesson(lesson),
+              }),
+            ),
         ],
       },
     });

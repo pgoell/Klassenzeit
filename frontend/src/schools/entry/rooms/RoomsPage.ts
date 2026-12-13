@@ -1,5 +1,6 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
+import { lessonsInShort } from "../record/lessons.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
@@ -13,7 +14,7 @@ export const RoomsPageNoDeps = recordPage(
     add: "Raum hinzufügen",
     none: "Noch gibt es keine Räume.",
     gone: "Diesen Raum gibt es nicht mehr.",
-    columns: ["Fachraum für", "Klassen gleichzeitig"],
+    columns: ["Fachraum für", "Klassen gleichzeitig", "Nur verfügbar"],
     all: (data) => data.rooms,
     cells: (h, room, data) => [
       Chips(
@@ -22,6 +23,7 @@ export const RoomsPageNoDeps = recordPage(
         room.subjects,
       ),
       `${room.units_at_once}`,
+      room.lessons === null ? "" : lessonsInShort(room.lessons, data.term?.periods ?? []) || "nie",
     ],
   },
   (h, { key, school, data, one, onEmit }) =>

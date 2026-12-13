@@ -3,8 +3,8 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
+import { lessonsInShort } from "../record/lessons.ts";
 import { RecordPanel, RecordPanelEvents } from "../record/RecordPanel.ts";
-import { absencesInShort } from "./absences.ts";
 import { TeacherForm, TeacherFormEvents } from "./TeacherForm.ts";
 import { TeachersPageNoDeps } from "./TeachersPage.ts";
 
@@ -121,10 +121,10 @@ describe("TeacherForm of a saved teacher", () => {
   );
 });
 
-describe("absencesInShort", () => {
+describe("lessonsInShort", () => {
   it("names whole days, late lessons and single ones", () => {
     const away = (...lessons: Array<[number, number]>) =>
-      absencesInShort(
+      lessonsInShort(
         lessons.map(([weekday, period]) => ({ weekday, period })),
         periods,
       );
@@ -132,5 +132,7 @@ describe("absencesInShort", () => {
     assert.strictEqual(away([3, 1], [3, 2], [3, 3]), "Mi");
     assert.strictEqual(away([1, 3], [1, 4], [2, 1]), "Mo ab 3. Std., Di 1. Std.");
     assert.strictEqual(away([1, 1], [1, 3]), "Mo 1., 3. Std.");
+    const saturday = { number: 1, starts: "08:00", ends: "08:45", weekdays: [6] };
+    assert.strictEqual(lessonsInShort([{ weekday: 6, period: 1 }], [saturday]), "Sa");
   });
 });

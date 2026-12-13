@@ -1,7 +1,7 @@
 import { Command, Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Effect, Layer, Schema } from "effect";
-import { DataTag, SchoolData, Teacher, Term, takesPlace } from "../SchoolData.ts";
+import { DataTag, Lesson, SchoolData, Term, takesPlace } from "../SchoolData.ts";
 import { after, suggestion } from "./suggestion.ts";
 
 export const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"] as const;
@@ -67,7 +67,8 @@ export const TimesFormNoDeps = Html.component({
   props: Schema.Struct({
     school: Schema.Number,
     stored: Schema.NullOr(Term),
-    absences: Teacher.fields.absences,
+    /** Lessons in which a teacher is away or that a room is limited to. */
+    entered: Schema.Array(Lesson),
   }),
   model: Schema.Struct({
     draft: Schema.NullOr(Term),
@@ -132,7 +133,7 @@ export const TimesFormNoDeps = Html.component({
     const { state, error } = model;
     const { stored } = h.props;
     const term = termOf({ model, props: h.props });
-    const forgets = h.props.absences.some((absence) => !takesPlace(term.periods, absence));
+    const forgets = h.props.entered.some((lesson) => !takesPlace(term.periods, lesson));
     const time = (
       label: string,
       value: string,
@@ -226,7 +227,7 @@ export const TimesFormNoDeps = Html.component({
           h.p
             .attr("role", "status")
             .children(
-              "In einer Stunde, die es dann nicht mehr gibt, ist eine Lehrkraft als nicht da eingetragen. Wenn Sie speichern, geht dieser Eintrag verloren.",
+              "In einer Stunde, die es dann nicht mehr gibt, ist eine Lehrkraft nicht da oder ein Raum verfügbar. Wenn Sie speichern, geht dieser Eintrag verloren.",
             ),
         error !== "" && h.p.attr("role", "alert").children(error),
         h.div.class("end").children(

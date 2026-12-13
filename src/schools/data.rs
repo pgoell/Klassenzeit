@@ -55,7 +55,12 @@ SELECT json_build_object(
                 SELECT coalesce(json_agg(subject ORDER BY subjects.name COLLATE "de-x-icu"), '[]')
                 FROM subject_rooms JOIN subjects ON subjects.id = subject
                 WHERE room = rooms.id
-            )
+            ),
+            'lessons', CASE WHEN limited THEN (
+                SELECT coalesce(json_agg(json_build_object('weekday', weekday, 'period', period)
+                                         ORDER BY weekday, period), '[]')
+                FROM room_lessons WHERE room = rooms.id
+            ) END
         ) ORDER BY name COLLATE "de-x-icu", id), '[]')
         FROM rooms WHERE school = $1
     ),
