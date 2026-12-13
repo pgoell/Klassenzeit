@@ -537,6 +537,7 @@ main:has(.app) {
   height: 2rem;
   color: var(--muted);
   font-size: 0.81rem;
+  white-space: nowrap;
 }
 
 .list tbody th {
@@ -743,7 +744,7 @@ audio {
 
 .row {
   display: grid;
-  grid-template-columns: 2rem repeat(2, 5.5rem) repeat(5, minmax(0, 1fr));
+  grid-template-columns: 2rem repeat(2, 7rem) repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
 }
