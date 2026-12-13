@@ -21,6 +21,9 @@ describe("RecordPanel", () => {
       s.resolve(HtmlCommand.Focus, { found: true })
         .click(button("Speichern"))
         .emitted(RecordPanelEvents.Submitted())
+        .emitted(RecordPanelEvents.ChangedWaiting({ waiting: true }))
+        .expect(button("Löschen"))
+        .toBeDisabled()
         .expectExact(SaveRecord);
       assert.deepStrictEqual(s.pending[0]?.command.args, {
         school: 1,
@@ -29,10 +32,12 @@ describe("RecordPanel", () => {
         body: { name: "A" },
       });
       s.resolve(SaveRecord, RecordPanelMessage.FailedWrite({ reason: "Taken." }))
+        .emitted(RecordPanelEvents.ChangedWaiting({ waiting: false }))
         .expect(alert)
         .toHaveText("Taken.")
         .click(button("Speichern"))
         .emitted(RecordPanelEvents.Submitted())
+        .emitted(RecordPanelEvents.ChangedWaiting({ waiting: true }))
         .resolve(SaveRecord, RecordPanelMessage.SucceededWrite())
         .emitted(RecordPanelEvents.Closed());
     }),
@@ -56,7 +61,10 @@ describe("RecordPanel", () => {
         .click(button("Löschen"))
         .click(button("Behalten"));
       assert.deepStrictEqual(s.pending, []);
-      s.click(button("Löschen")).click(button("Löschen")).expectExact(RemoveRecord);
+      s.click(button("Löschen"))
+        .click(button("Löschen"))
+        .emitted(RecordPanelEvents.ChangedWaiting({ waiting: true }))
+        .expectExact(RemoveRecord);
       assert.deepStrictEqual(s.pending[0]?.command.args, { school: 1, kind: "teachers", id: 7 });
       s.resolve(RemoveRecord, RecordPanelMessage.SucceededWrite()).emitted(
         RecordPanelEvents.Closed(),

@@ -15,7 +15,12 @@ export const RecordPanelMessage = UiSchema.TaggedEnum({
   FailedWrite: { reason: Schema.String },
 });
 
-export const RecordPanelEvents = UiSchema.TaggedEnum({ Submitted: {}, Closed: {} });
+export const RecordPanelEvents = UiSchema.TaggedEnum({
+  Submitted: {},
+  /** While it waits for the server it has to stay, or nobody sees a refusal. */
+  ChangedWaiting: { waiting: Schema.Boolean },
+  Closed: {},
+});
 
 const written = Effect.match({
   onSuccess: () => RecordPanelMessage.SucceededWrite(),
@@ -90,7 +95,11 @@ export const RecordPanelNoDeps = Html.component({
       const step = $.set({ doing: body === null ? "editing" : "saving", error: "" }).emit(
         RecordPanelEvents.Submitted(),
       );
-      return body === null ? step : step.run(SaveRecord.make({ school, kind, id, body }));
+      return body === null
+        ? step
+        : step
+            .emit(RecordPanelEvents.ChangedWaiting({ waiting: true }))
+            .run(SaveRecord.make({ school, kind, id, body }));
     },
     ClickedCancel: ($) => $.emit(RecordPanelEvents.Closed()),
     ClickedDelete: () => ({ doing: "asking", error: "" }),
@@ -99,16 +108,22 @@ export const RecordPanelNoDeps = Html.component({
       const { school, kind, id } = $.props;
       return $.model.doing !== "asking" || id === null
         ? $.model
-        : $.set({ doing: "deleting", error: "" }).run(RemoveRecord.make({ school, kind, id }));
+        : $.set({ doing: "deleting", error: "" })
+            .emit(RecordPanelEvents.ChangedWaiting({ waiting: true }))
+            .run(RemoveRecord.make({ school, kind, id }));
     },
     SucceededWrite: ($) => $.emit(RecordPanelEvents.Closed()),
-    FailedWrite: (_, { reason }) => ({ doing: "editing", error: reason }),
+    FailedWrite: ($, { reason }) =>
+      $.set({ doing: "editing", error: reason }).emit(
+        RecordPanelEvents.ChangedWaiting({ waiting: false }),
+      ),
   },
   view: (h, { doing, error }) => {
     const { id, title } = h.props;
+    const waiting = doing === "saving" || doing === "deleting";
     const asking = doing === "asking" || doing === "deleting";
     return h.section
-      .class(doing === "saving" || doing === "deleting" ? "edit saving" : "edit")
+      .class("edit")
       .attr("aria-labelledby", "edit-title")
       .children(
         h.h2.ref(Title).id("edit-title").attr("tabindex", "-1").children(title),
@@ -125,7 +140,7 @@ export const RecordPanelNoDeps = Html.component({
               h.button
                 .class("button quiet")
                 .attr("type", "button")
-                .disabled(doing === "saving")
+                .disabled(waiting)
                 .on("click", RecordPanelMessage.ClickedCancel())
                 .children("Abbrechen"),
               h.button
@@ -139,6 +154,7 @@ export const RecordPanelNoDeps = Html.component({
           !asking &&
           h.button
             .class("plain")
+            .disabled(waiting)
             .on("click", RecordPanelMessage.ClickedDelete())
             .children("Löschen"),
         asking &&
