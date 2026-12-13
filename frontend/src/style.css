@@ -1145,6 +1145,14 @@ legend {
     order: 1;
   }
 
+  .subjects td:nth-child(3)::before {
+    content: "Lehrkräfte: ";
+  }
+
+  .subjects td:nth-child(4)::before {
+    content: "Fachräume: ";
+  }
+
   .schools td:nth-child(3) {
     order: 1;
     color: var(--muted);
