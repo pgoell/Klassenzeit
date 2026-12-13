@@ -24,8 +24,8 @@ export const RoomsPageNoDeps = recordPage(
       `${room.units_at_once}`,
     ],
   },
-  (h, { key, school, data, one, onClosed }) =>
-    RoomForm(h, { key, props: { school, data, room: one }, onEmit: { Closed: onClosed } }),
+  (h, { key, school, data, one, onEmit }) =>
+    RoomForm(h, { key, props: { school, data, room: one }, onEmit }),
 );
 
 export const RoomsPage = RoomsPageNoDeps.pipe(
