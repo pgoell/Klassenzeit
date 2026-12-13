@@ -35,10 +35,14 @@ export const CurriculumFormMessage = UiSchema.TaggedEnum({
   UpdatedLast: { value: Schema.String },
   UpdatedHours: { subject: Schema.Number, value: Schema.String },
   SubmittedPanel: {},
+  ChangedWaiting: { waiting: Schema.Boolean },
   ClosedPanel: {},
 });
 
-export const CurriculumFormEvents = UiSchema.TaggedEnum({ Closed: {} });
+export const CurriculumFormEvents = UiSchema.TaggedEnum({
+  ChangedWaiting: { waiting: Schema.Boolean },
+  Closed: {},
+});
 
 /** For which grades a Stundentafel is, and the hours of each subject as they are typed. */
 export const CurriculumForm = Html.component({
@@ -85,6 +89,7 @@ export const CurriculumForm = Html.component({
     UpdatedHours: ($, { subject, value }) =>
       $.evolve({ hours: (hours) => ({ ...hours, [`${subject}`]: value }) }),
     SubmittedPanel: ($) => $.evolve({ form: CurriculumValidation.submit }),
+    ChangedWaiting: ($, { waiting }) => $.emit(CurriculumFormEvents.ChangedWaiting({ waiting })),
     ClosedPanel: ($) => $.emit(CurriculumFormEvents.Closed()),
   },
   view: (h, { form, hours }) => {
@@ -118,6 +123,7 @@ export const CurriculumForm = Html.component({
       },
       onEmit: {
         Submitted: () => CurriculumFormMessage.SubmittedPanel(),
+        ChangedWaiting: ({ waiting }) => CurriculumFormMessage.ChangedWaiting({ waiting }),
         Closed: () => CurriculumFormMessage.ClosedPanel(),
       },
       slots: {
