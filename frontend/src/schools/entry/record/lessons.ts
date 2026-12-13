@@ -1,7 +1,8 @@
 import type { Html } from "@effect/ui/html";
 import { type Lesson, type Term, takesPlace } from "../SchoolData.ts";
 
-const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag"] as const;
+const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"] as const;
+const schoolDays = days.slice(0, 5);
 
 type Lessons = ReadonlyArray<typeof Lesson.Type>;
 type Periods = (typeof Term.Type)["periods"];
@@ -25,10 +26,10 @@ export const LessonGrid = <M>(
 ) =>
   h.div.class("presence").children(
     h.span(),
-    days.map((day) => h.span.key(day).children(day.slice(0, 2))),
+    schoolDays.map((day) => h.span.key(day).children(day.slice(0, 2))),
     [...new Set(options.periods.map(({ number }) => number))].flatMap((period) => [
       h.b.key(`${period}`).children(`${period}`),
-      ...days.map((day, index) => {
+      ...schoolDays.map((day, index) => {
         const lesson = { weekday: index + 1, period };
         const free = options.isFree(lesson);
         const key = `${period} ${day}`;

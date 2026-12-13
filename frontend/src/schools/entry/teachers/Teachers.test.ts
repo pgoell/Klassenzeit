@@ -132,5 +132,7 @@ describe("lessonsInShort", () => {
     assert.strictEqual(away([3, 1], [3, 2], [3, 3]), "Mi");
     assert.strictEqual(away([1, 3], [1, 4], [2, 1]), "Mo ab 3. Std., Di 1. Std.");
     assert.strictEqual(away([1, 1], [1, 3]), "Mo 1., 3. Std.");
+    const saturday = { number: 1, starts: "08:00", ends: "08:45", weekdays: [6] };
+    assert.strictEqual(lessonsInShort([{ weekday: 6, period: 1 }], [saturday]), "Sa");
   });
 });
