@@ -41,10 +41,14 @@ export const TeacherFormMessage = UiSchema.TaggedEnum({
   ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
   ToggledLesson: { weekday: Schema.Number, period: Schema.Number },
   SubmittedPanel: {},
+  ChangedWaiting: { waiting: Schema.Boolean },
   ClosedPanel: {},
 });
 
-export const TeacherFormEvents = UiSchema.TaggedEnum({ Closed: {} });
+export const TeacherFormEvents = UiSchema.TaggedEnum({
+  ChangedWaiting: { waiting: Schema.Boolean },
+  Closed: {},
+});
 
 /** Suggests the first letters of a new name until someone types other ones. */
 const shortOf = (name: string) => name.trim().slice(0, 3);
@@ -97,6 +101,7 @@ export const TeacherForm = Html.component({
         },
       }),
     SubmittedPanel: ($) => $.evolve({ form: TeacherValidation.submit }),
+    ChangedWaiting: ($, { waiting }) => $.emit(TeacherFormEvents.ChangedWaiting({ waiting })),
     ClosedPanel: ($) => $.emit(TeacherFormEvents.Closed()),
   },
   view: (h, { form, subjects, absences }) => {
@@ -124,6 +129,7 @@ export const TeacherForm = Html.component({
       },
       onEmit: {
         Submitted: () => TeacherFormMessage.SubmittedPanel(),
+        ChangedWaiting: ({ waiting }) => TeacherFormMessage.ChangedWaiting({ waiting }),
         Closed: () => TeacherFormMessage.ClosedPanel(),
       },
       slots: {

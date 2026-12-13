@@ -51,6 +51,21 @@ describe("TeachersPage", () => {
     }),
   );
 
+  it.effect("opens nothing else while a teacher waits for the server", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeachersPageNoDeps, { school: 1 });
+      s.loaded("data", data)
+        .click(button("Adler"))
+        .childEmit(TeacherForm, "7", TeacherFormEvents.ChangedWaiting({ waiting: true }))
+        .expect(button("Adler"))
+        .toBeAbsent()
+        .expect(button("Lehrkraft hinzufügen"))
+        .toBeAbsent()
+        .childEmit(TeacherForm, "7", TeacherFormEvents.ChangedWaiting({ waiting: false }))
+        .click(button("Adler"));
+    }),
+  );
+
   it.effect("asks for the times first", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(TeachersPageNoDeps, { school: 1 });
