@@ -19,6 +19,8 @@ export const OverviewMessage = UiSchema.TaggedEnum({
   FinishedAdd: {},
   FinishedEdit: { school: Schema.Number },
   DeletedSchool: {},
+  StartedSaving: {},
+  RefusedSchool: {},
 });
 
 /**
@@ -30,6 +32,8 @@ export const OverviewNoDeps = Html.component({
   props: Schema.Struct({ email: Schema.String }),
   model: Schema.Struct({
     open: Schema.NullOr(Schema.Union([Schema.Literal("new"), Schema.Number])),
+    /** The form still waits for an answer, so it must not give way to another one. */
+    busy: Schema.Boolean,
   }),
   message: OverviewMessage,
   queries: {
@@ -37,15 +41,18 @@ export const OverviewNoDeps = Html.component({
   },
   restore: false,
 }).make({
-  init: () => ({ open: null }),
+  init: () => ({ open: null, busy: false }),
   update: {
-    ClickedAdd: () => ({ open: "new" }),
-    ClickedEdit: (_, { school }) => ({ open: school }),
-    FinishedAdd: ($) => $.set({ open: null }).run(focus(AddButton)),
-    FinishedEdit: ($, { school }) => $.set({ open: null }).run(focus(EditButton.at(`${school}`))),
-    DeletedSchool: ($) => $.set({ open: null }).run(focus(AddButton)),
+    ClickedAdd: () => ({ open: "new", busy: false }),
+    ClickedEdit: (_, { school }) => ({ open: school, busy: false }),
+    FinishedAdd: ($) => $.set({ open: null, busy: false }).run(focus(AddButton)),
+    FinishedEdit: ($, { school }) =>
+      $.set({ open: null, busy: false }).run(focus(EditButton.at(`${school}`))),
+    StartedSaving: ($) => $.evolve({ busy: true }),
+    RefusedSchool: ($) => $.evolve({ busy: false }),
+    DeletedSchool: ($) => $.set({ open: null, busy: false }).run(focus(AddButton)),
   },
-  view: (h, { open }) => {
+  view: (h, { open, ...model }) => {
     const result = h.queries.schools;
     const answer = Option.getOrNull(AsyncResult.value(result));
     const failed =
@@ -57,6 +64,7 @@ export const OverviewNoDeps = Html.component({
       return h.p("Ihr Konto gehört noch zu keiner Schule.");
     }
     const school = schools.find(({ id }) => id === open);
+    const busy = model.busy && (open === "new" || school !== undefined);
     return h.div(
       h.div
         .class("head")
@@ -67,6 +75,7 @@ export const OverviewNoDeps = Html.component({
             h.button
               .ref(AddButton)
               .class("button")
+              .disabled(busy)
               .on("click", OverviewMessage.ClickedAdd())
               .children("Schule anlegen"),
         ),
@@ -111,6 +120,7 @@ export const OverviewNoDeps = Html.component({
                             .ref(EditButton.at(`${id}`))
                             .class("plain")
                             .attr("aria-label", `${name} bearbeiten`)
+                            .disabled(busy)
                             .on("click", OverviewMessage.ClickedEdit({ school: id }))
                             .children("Bearbeiten"),
                         ),
@@ -125,6 +135,8 @@ export const OverviewNoDeps = Html.component({
               key: "new",
               props: { school: null },
               onEmit: {
+                StartedSaving: () => OverviewMessage.StartedSaving(),
+                Refused: () => OverviewMessage.RefusedSchool(),
                 Saved: () => OverviewMessage.FinishedAdd(),
                 Cancelled: () => OverviewMessage.FinishedAdd(),
               },
@@ -138,6 +150,8 @@ export const OverviewNoDeps = Html.component({
               key: `${school.id}`,
               props: { school },
               onEmit: {
+                StartedSaving: () => OverviewMessage.StartedSaving(),
+                Refused: () => OverviewMessage.RefusedSchool(),
                 Saved: () => OverviewMessage.FinishedEdit({ school: school.id }),
                 Cancelled: () => OverviewMessage.FinishedEdit({ school: school.id }),
               },

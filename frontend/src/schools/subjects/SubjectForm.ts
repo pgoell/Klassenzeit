@@ -182,6 +182,7 @@ export const SubjectFormNoDeps = Html.component({
         subject !== null &&
           h.button
             .class("plain")
+            .disabled(model.saving > 0)
             .on("click", SubjectFormMessage.ClickedRemove())
             .children("Fach löschen"),
       );

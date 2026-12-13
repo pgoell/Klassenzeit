@@ -13,7 +13,11 @@ describe("SchoolForm", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(SchoolFormNoDeps, { school: null });
       s.resolve(HtmlCommand.Focus, { found: true });
-      s.type(name, " Lindenschule ").change(state, "HE").click(create).expectExact(SaveSchool);
+      s.type(name, " Lindenschule ")
+        .change(state, "HE")
+        .click(create)
+        .emitted(SchoolFormEvents.StartedSaving())
+        .expectExact(SaveSchool);
       assert.deepStrictEqual(s.pending[0]?.command.args, {
         school: null,
         name: "Lindenschule",
@@ -33,10 +37,13 @@ describe("SchoolForm", () => {
       s.type(name, "Lindenschule")
         .change(state, "HE")
         .click(create)
+        .emitted(SchoolFormEvents.StartedSaving())
         .resolve(SaveSchool, SchoolFormMessage.FailedSaveSchool({ reason: "Down." }))
+        .emitted(SchoolFormEvents.Refused())
         .expect(HtmlLocator.role("alert"))
         .toHaveText("Down.")
         .click(create)
+        .emitted(SchoolFormEvents.StartedSaving())
         .expectExact(SaveSchool)
         .resolve(SaveSchool, SchoolFormMessage.SucceededSaveSchool())
         .emitted(SchoolFormEvents.Saved());
@@ -67,6 +74,7 @@ describe("SchoolForm", () => {
         .click(HtmlLocator.role("button", { name: "Abbrechen" }))
         .emitted(SchoolFormEvents.Cancelled())
         .click(HtmlLocator.role("button", { name: "Speichern" }))
+        .emitted(SchoolFormEvents.StartedSaving())
         .expect(HtmlLocator.role("button", { name: "Abbrechen" }))
         .toBeDisabled()
         .expectExact(SaveSchool);
