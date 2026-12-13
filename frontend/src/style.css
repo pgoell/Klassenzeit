@@ -813,6 +813,11 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   color: var(--ink);
 }
 
+div:has(> .work > .saving) > .head,
+.work:has(> .saving) > .list {
+  pointer-events: none;
+}
+
 .fields {
   display: grid;
   gap: 1.25rem;
