@@ -43,8 +43,8 @@ export const ClassesPageNoDeps = recordPage(
           }
         : undefined,
   },
-  (h, { key, school, data, one, onClosed }) =>
-    ClassForm(h, { key, props: { school, data, one }, onEmit: { Closed: onClosed } }),
+  (h, { key, school, data, one, onEmit }) =>
+    ClassForm(h, { key, props: { school, data, one }, onEmit }),
 );
 
 export const ClassesPage = ClassesPageNoDeps.pipe(

@@ -23,10 +23,14 @@ export const ClassFormMessage = UiSchema.TaggedEnum({
   ChangedRoom: { value: Schema.String },
   ChangedTeachers: { teachers: Schema.Array(Schema.Number) },
   SubmittedPanel: {},
+  ChangedWaiting: { waiting: Schema.Boolean },
   ClosedPanel: {},
 });
 
-export const ClassFormEvents = UiSchema.TaggedEnum({ Closed: {} });
+export const ClassFormEvents = UiSchema.TaggedEnum({
+  ChangedWaiting: { waiting: Schema.Boolean },
+  Closed: {},
+});
 
 export const ClassForm = Html.component({
   name: "ClassForm",
@@ -57,6 +61,7 @@ export const ClassForm = Html.component({
       $.evolve({ form: (form) => ClassValidation.change(form, "room", value) }),
     ChangedTeachers: ($, { teachers }) => $.evolve({ teachers }),
     SubmittedPanel: ($) => $.evolve({ form: ClassValidation.submit }),
+    ChangedWaiting: ($, { waiting }) => $.emit(ClassFormEvents.ChangedWaiting({ waiting })),
     ClosedPanel: ($) => $.emit(ClassFormEvents.Closed()),
   },
   view: (h, { form, teachers }) => {
@@ -80,6 +85,7 @@ export const ClassForm = Html.component({
       },
       onEmit: {
         Submitted: () => ClassFormMessage.SubmittedPanel(),
+        ChangedWaiting: ({ waiting }) => ClassFormMessage.ChangedWaiting({ waiting }),
         Closed: () => ClassFormMessage.ClosedPanel(),
       },
       slots: {

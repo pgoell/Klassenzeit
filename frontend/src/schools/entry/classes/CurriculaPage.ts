@@ -53,11 +53,11 @@ export const CurriculaPageNoDeps = recordPage(
         : undefined;
     },
   },
-  (h, { key, school, data, one, onClosed }) =>
+  (h, { key, school, data, one, onEmit }) =>
     CurriculumForm(h, {
       key,
       props: { school, data, curriculum: one },
-      onEmit: { Closed: onClosed },
+      onEmit,
     }),
 );
 
