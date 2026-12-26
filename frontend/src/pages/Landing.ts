@@ -2,7 +2,6 @@ import type { Html } from "@effect/ui/html";
 import { AppRoute } from "../routes.ts";
 import { colourOf } from "../schools/entry/subjects/colour.ts";
 import { Brand } from "./frame/Brand.ts";
-import { Icon } from "./frame/Icons.ts";
 
 const days = ["Mo", "Di", "Mi", "Do", "Fr"];
 
@@ -43,19 +42,22 @@ export const Landing = <M>(h: Html.H<M>) =>
           .children("Anmelden"),
       ),
     h.div.class("landing-body").children(
-      h.section.class("hero").children(
-        h.span.class("hero-kicker").children(Icon(h, "sparkle", 14), "Entspannt planen"),
-        h.h1("Der Stundenplan für Ihre Schule"),
-        h.p(
-          "Fächer, Zeiten, Stundentafeln, Klassen, Lehrkräfte und Räume an einem ruhigen, übersichtlichen Ort erfassen.",
+      h.section
+        .class("hero")
+        .children(
+          h.h1("Der Stundenplan für Ihre Schule"),
+          h.p(
+            "Fächer, Zeiten, Stundentafeln, Klassen, Lehrkräfte und Räume übersichtlich an einem Ort erfassen.",
+          ),
+          h.div
+            .class("hero-actions")
+            .children(
+              h.a
+                .class("button")
+                .attr("href", AppRoute.print(AppRoute.SignUp()))
+                .children("Registrieren"),
+            ),
         ),
-        h.div.class("hero-actions").children(
-          h.a
-            .class("button")
-            .attr("href", AppRoute.print(AppRoute.SignUp()))
-            .children("Registrieren", Icon(h, "arrowRight", 16)),
-        ),
-      ),
       h.div
         .class("preview-card")
         .attr("aria-hidden", "true")

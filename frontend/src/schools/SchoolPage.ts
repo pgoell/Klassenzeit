@@ -2,7 +2,6 @@ import { Component, Head } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Layer, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Icon, type IconName } from "../pages/frame/Icons.ts";
 import { AppRoute, Part, parts } from "../routes.ts";
 import { ClassesPage } from "./entry/classes/ClassesPage.ts";
 import { CurriculaPage } from "./entry/classes/CurriculaPage.ts";
@@ -16,16 +15,13 @@ import { GetSchools, Schools } from "./Schools.ts";
 /** A school and one of its pages. Without a part it is the page of the subjects. */
 export const Place = Schema.Struct({ id: Schema.Number, part: Schema.optionalKey(Part) });
 
-const navOrder: ReadonlyArray<{
-  readonly key: typeof Part.Type | "subjects";
-  readonly icon: IconName;
-}> = [
-  { key: "times", icon: "clock" },
-  { key: "subjects", icon: "book" },
-  { key: "curricula", icon: "grid" },
-  { key: "classes", icon: "users" },
-  { key: "teachers", icon: "teacher" },
-  { key: "rooms", icon: "door" },
+const navOrder: ReadonlyArray<typeof Part.Type | "subjects"> = [
+  "times",
+  "subjects",
+  "curricula",
+  "classes",
+  "teachers",
+  "rooms",
 ];
 
 /** One school, for the people who plan for it and the admin. */
@@ -99,28 +95,23 @@ export const SchoolBarNoDeps = Html.component({
       ? result.value.schools.find((one) => one.id === id)
       : undefined;
     if (school === undefined) return h.div.class("where");
-    const tab = (name: string, icon: IconName, route: typeof AppRoute.Type, open: boolean) =>
+    const tab = (name: string, route: typeof AppRoute.Type, open: boolean) =>
       h.a
         .key(name)
         .class("tab")
         .attrs({ href: AppRoute.print(route), "aria-current": open ? "page" : undefined })
-        .children(Icon(h, icon, 15), name);
+        .children(name);
     return h.div.class("where").children(
-      h.span.class("school-pill").children(Icon(h, "school", 15), school.name),
+      h.span.class("school-crumb").children(school.name),
       FeedbackButton(h, { props: { school: id } }),
       h.nav
         .class("school-nav")
         .attr("aria-label", "Schule")
         .children(
-          navOrder.map(({ key, icon }) =>
+          navOrder.map((key) =>
             key === "subjects"
-              ? tab("Fächer", icon, AppRoute.School({ params: { id } }), part === undefined)
-              : tab(
-                  parts[key],
-                  icon,
-                  AppRoute.SchoolPart({ params: { id, part: key } }),
-                  part === key,
-                ),
+              ? tab("Fächer", AppRoute.School({ params: { id } }), part === undefined)
+              : tab(parts[key], AppRoute.SchoolPart({ params: { id, part: key } }), part === key),
           ),
         ),
     );

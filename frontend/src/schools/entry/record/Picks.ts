@@ -31,12 +31,6 @@ export const Chips = <M>(
       ),
   );
 
-const pickMark = <M>(h: Html.H<M>, selected: boolean, colour: string | undefined) => {
-  if (selected) return Icon(h, "check", 13);
-  if (colour === undefined) return null;
-  return h.span.class("pick-dot").attrs({ style: `background:${colour}`, "aria-hidden": "true" });
-};
-
 const toggleList = <M>(
   h: Html.H<M>,
   options: ReadonlyArray<Option>,
@@ -57,7 +51,7 @@ const toggleList = <M>(
           style: bg ? `background:${bg}` : undefined,
         })
         .on("click", onChange(next))
-        .children(pickMark(h, selected, colour), name);
+        .children(selected ? Icon(h, "check", 12) : null, name);
     }),
   );
 

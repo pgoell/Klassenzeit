@@ -4,36 +4,35 @@ footer {
   justify-content: center;
   min-height: var(--footer);
   margin-top: auto;
-  padding: 1rem var(--gutter);
+  padding: 0.85rem var(--gutter);
   border-top: 1px solid var(--border);
-  background: var(--card-subtle);
+  background: var(--card);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.55rem;
   color: var(--ink);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9px;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 5px;
   background: var(--accent);
   color: #ffffff;
-  box-shadow: 0 2px 6px rgb(29 92 84 / 24%);
 }
 
 .brand svg {
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 0.95rem;
+  height: 0.95rem;
 }
 
 .bar {
@@ -41,7 +40,7 @@ footer {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem 1rem;
-  padding: 0.85rem var(--gutter);
+  padding: 0.75rem var(--gutter);
 }
 
 .bar .brand {
@@ -50,14 +49,11 @@ footer {
 
 .avatar {
   flex: none;
-  width: 2.35rem;
-  height: 2.35rem;
+  width: 2rem;
+  height: 2rem;
   overflow: hidden;
-  border: 2px solid var(--card);
+  border: 1px solid var(--border);
   border-radius: 50%;
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--shadow-xs);
   shape-rendering: crispEdges;
 }
 
@@ -71,59 +67,63 @@ footer {
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--border);
-  background: rgb(255 255 255 / 92%);
-  backdrop-filter: blur(12px);
+  background: var(--card);
 }
 
 .topbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem 0.9rem;
+  gap: 0.5rem 0.85rem;
   max-width: var(--max);
   margin: 0 auto;
-  padding: 0.75rem var(--gutter);
+  padding: 0.65rem var(--gutter) 0;
+}
+
+.topbar:not(:has(.school-nav)) {
+  padding-bottom: 0.65rem;
 }
 
 .topbar .brand {
   margin-right: auto;
 }
 
-.topbar:has(.school-pill) .brand {
+.topbar:has(.school-crumb) .brand {
   margin-right: 0;
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 
 .where {
   display: contents;
 }
 
-.school-pill {
+.school-crumb {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.32rem 0.8rem;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.85rem;
-  font-weight: 600;
+  gap: 0.65rem;
   margin-right: auto;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.school-crumb::before {
+  color: var(--border-strong);
+  font-weight: 400;
+  content: "/";
 }
 
 .school-nav {
   flex: 1 0 100%;
   order: 5;
   display: flex;
-  gap: 0.35rem;
-  margin-top: 0.25rem;
-  padding-top: 0.6rem;
+  gap: 1.5rem;
+  margin-top: 0.45rem;
   border-top: 1px solid var(--border);
   overflow-x: auto;
   scrollbar-width: none;
@@ -136,30 +136,26 @@ footer {
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.48rem 0.9rem;
-  border: 1px solid transparent;
-  border-radius: var(--r-pill);
+  padding: 0.65rem 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition:
-    background var(--ease),
     color var(--ease),
     border-color var(--ease);
 }
 
 .tab:hover {
-  background: var(--surface);
   color: var(--ink);
 }
 
 .tab[aria-current="page"] {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-bottom-color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -167,25 +163,18 @@ footer {
   display: inline-flex;
 }
 
-.voice .button {
-  min-height: 2.25rem;
-  padding: 0 0.9rem;
-  font-size: 0.85rem;
-}
-
+.voice .button,
 .app .topbar-actions .button.quiet {
-  min-height: 2.25rem;
-  padding: 0 0.85rem;
-  font-size: 0.85rem;
+  min-height: 2.05rem;
+  padding: 0 0.75rem;
+  font-size: 0.825rem;
 }
 
 .landing {
   display: flex;
   flex-direction: column;
   flex: 1;
-  background:
-    radial-gradient(60rem 32rem at 85% 15%, rgb(29 92 84 / 9%), transparent 65%),
-    radial-gradient(46rem 28rem at 12% 88%, rgb(201 106 43 / 8%), transparent 60%), var(--canvas);
+  background: var(--canvas);
 }
 
 .landing-bar {
@@ -196,50 +185,37 @@ footer {
   width: 100%;
   max-width: var(--max);
   margin: 0 auto;
-  padding: 1.25rem var(--gutter);
+  padding: 1.15rem var(--gutter);
 }
 
 .landing-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   align-items: center;
-  gap: clamp(2rem, 5vw, 4.5rem);
+  gap: clamp(2rem, 5vw, 4rem);
   width: 100%;
   max-width: var(--max);
   margin: auto;
-  padding: clamp(2rem, 6vh, 4.5rem) var(--gutter) clamp(3rem, 7vh, 5rem);
+  padding: clamp(2rem, 6vh, 4rem) var(--gutter) clamp(2.5rem, 7vh, 4.5rem);
 }
 
 .hero {
   display: grid;
   justify-items: start;
-  gap: 1.35rem;
-}
-
-.hero-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--r-pill);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.825rem;
-  font-weight: 600;
+  gap: 1.15rem;
 }
 
 .hero h1 {
-  max-width: 13ch;
-  font-size: clamp(2.6rem, 5.2vw, 4.25rem);
-  line-height: 1.04;
-  letter-spacing: -0.028em;
+  max-width: 14ch;
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 .hero p {
-  max-width: 34rem;
+  max-width: 32rem;
   color: var(--muted);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
@@ -252,17 +228,16 @@ footer {
 }
 
 .hero-actions .button {
-  min-height: 2.95rem;
-  padding: 0 1.5rem;
-  font-size: 0.95rem;
+  min-height: 2.65rem;
+  padding: 0 1.25rem;
+  font-size: 0.9rem;
 }
 
 .preview-card {
-  padding: 1.25rem;
+  padding: 1.15rem;
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: var(--shadow-md);
 }
 
 .preview-head {
@@ -270,10 +245,10 @@ footer {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.9rem;
-  padding-bottom: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--border);
-  font-size: 0.825rem;
+  font-size: 0.8rem;
   color: var(--muted);
 }
 
@@ -284,9 +259,9 @@ footer {
 
 .preview-days {
   display: grid;
-  grid-template-columns: 1.5rem repeat(5, minmax(0, 1fr));
-  gap: 0.45rem;
-  margin-bottom: 0.45rem;
+  grid-template-columns: 1.4rem repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
   color: var(--muted);
   font-size: 0.75rem;
   font-weight: 600;
@@ -295,37 +270,36 @@ footer {
 
 .week {
   display: grid;
-  grid-template-columns: 1.5rem repeat(5, minmax(0, 1fr));
-  gap: 0.45rem;
+  grid-template-columns: 1.4rem repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
 }
 
 .week-nums {
   display: grid;
-  grid-auto-rows: 3.1rem;
+  grid-auto-rows: 2.85rem;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.35rem;
   color: var(--muted);
-  font-family: var(--serif);
-  font-size: 0.95rem;
+  font-size: 0.825rem;
+  font-weight: 600;
   text-align: center;
 }
 
 .week-col {
   display: grid;
-  grid-auto-rows: 3.1rem;
-  gap: 0.45rem;
+  grid-auto-rows: 2.85rem;
+  gap: 0.35rem;
 }
 
 .week-tile {
   display: flex;
   align-items: center;
   min-width: 0;
-  padding: 0.35rem 0.5rem;
-  border-radius: var(--r-sm);
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--r-xs);
   color: var(--ink);
   font-size: 0.78rem;
   font-weight: 600;
-  box-shadow: inset 0 0 0 1px rgb(30 36 34 / 7%);
 }
 
 .tile-full {
@@ -342,12 +316,12 @@ footer {
 
 @media (max-width: 36rem) {
   .preview-card {
-    padding: 1rem;
+    padding: 0.9rem;
   }
 
   .week-tile {
     justify-content: center;
-    padding: 0.35rem 0.25rem;
+    padding: 0.3rem 0.2rem;
   }
 
   .tile-full {
@@ -361,33 +335,32 @@ footer {
 
 .sheet {
   display: grid;
-  gap: 1.4rem;
-  width: min(30rem, calc(100% - 2rem));
-  margin: clamp(2rem, 8vh, 5rem) auto 3rem;
-  padding: clamp(1.5rem, 4vw, 2.5rem);
+  gap: 1.25rem;
+  width: min(29rem, calc(100% - 2rem));
+  margin: clamp(2rem, 8vh, 4.5rem) auto 3rem;
+  padding: clamp(1.35rem, 4vw, 2rem);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   background: var(--card);
-  box-shadow: var(--shadow-sm);
 }
 
 .sheet h1 {
-  font-size: 2.15rem;
+  font-size: 1.65rem;
 }
 
 .legal {
-  width: min(46rem, calc(100% - 2rem));
+  width: min(44rem, calc(100% - 2rem));
   overflow-wrap: break-word;
 }
 
 .legal h2 {
   margin-top: 0.75rem;
-  font-size: 1.4rem;
+  font-size: 1.15rem;
 }
 
 .legal ul {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.6rem;
   margin: 0;
   padding-left: 1.25rem;
 }

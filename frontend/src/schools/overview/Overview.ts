@@ -62,12 +62,7 @@ export const OverviewNoDeps = Html.component({
     if (answer === null) return h.div(failed);
     const { admin, schools } = answer;
     if (!admin && schools.length === 0) {
-      return h.div
-        .class("empty-card")
-        .children(
-          h.span.class("school-card-icon").children(Icon(h, "school", 20)),
-          h.p("Ihr Konto gehört noch zu keiner Schule."),
-        );
+      return h.div.class("empty-card").children(h.p("Ihr Konto gehört noch zu keiner Schule."));
     }
     const school = schools.find(({ id }) => id === open);
     const busy = model.busy && (open === "new" || school !== undefined);
@@ -79,19 +74,13 @@ export const OverviewNoDeps = Html.component({
             h.div
               .class("head-row")
               .children(h.h1("Schulen"), h.span.class("count").children(`${schools.length}`)),
-            !admin &&
-              h.p
-                .class("state")
-                .children(
-                  "Wählen Sie Ihre Schule, um Zeiten, Fächer, Klassen und Lehrkräfte zu bearbeiten.",
-                ),
           ),
         admin &&
           h.div.class("head-actions").children(
             h.a
               .class("button quiet")
               .attr("href", AppRoute.print(AppRoute.Feedback()))
-              .children(Icon(h, "chat", 15), "Feedback"),
+              .children("Feedback"),
             h.button
               .ref(AddButton)
               .class("button")
@@ -108,20 +97,11 @@ export const OverviewNoDeps = Html.component({
                 .key(`${id}`)
                 .class("school-card")
                 .children(
-                  h.div
-                    .class("school-card-top")
-                    .children(
-                      h.span.class("school-card-icon").children(Icon(h, "school", 20)),
-                      h.span.class("school-state-badge").children(states[state]),
-                    ),
                   h.a
                     .class("school")
                     .attr("href", AppRoute.print(AppRoute.School({ params: { id } })))
                     .children(name),
-                  h.div
-                    .class("school-card-foot")
-                    .attr("aria-hidden", "true")
-                    .children(h.span("Schule öffnen"), Icon(h, "arrowRight", 16)),
+                  h.span.class("school-state-badge").children(states[state]),
                 ),
             ),
           )

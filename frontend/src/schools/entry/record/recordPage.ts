@@ -251,10 +251,7 @@ export const recordPage = <One extends { readonly id: number; readonly name: str
         return h.div(
           h.div.class("head").children(h.div.class("head-title").children(h.h1(words.title))),
           failed,
-          hint !== undefined &&
-            h.div
-              .class("hint-card")
-              .children(h.span.class("hint-icon").children(Icon(h, "info", 20)), h.p(hint)),
+          hint !== undefined && h.div.class("hint-card").children(h.p(hint)),
         );
       }
       const all = words.all(data);
