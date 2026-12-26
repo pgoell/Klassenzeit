@@ -24,6 +24,11 @@ export const ClassesPageNoDeps = recordPage(
       const table = curricula.find(({ id }) => id === curriculum);
       return table === undefined ? "" : nameOf(table);
     },
+    search: ({ teachers, room }, data) =>
+      [
+        ...data.teachers.filter(({ id }) => teachers.includes(id)).map(({ name }) => name),
+        data.rooms.find(({ id }) => id === room)?.name ?? "",
+      ].join(" "),
     columns: () => ["Klassenleitung", "Raum", "Stunden"],
     cells: (h, { teachers, room, curriculum }, data) => {
       const subjects = data.curricula.find(({ id }) => id === curriculum)?.subjects ?? [];

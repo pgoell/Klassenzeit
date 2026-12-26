@@ -67,7 +67,7 @@ export const DeleteSchoolNoDeps = Html.component({
     doing === "nothing"
       ? h.button
           .ref(AskButton)
-          .class("plain")
+          .class("plain danger-link")
           .on("click", DeleteSchoolMessage.ClickedDelete())
           .children("Schule löschen")
       : h.div
@@ -88,7 +88,7 @@ export const DeleteSchoolNoDeps = Html.component({
                 .on("click", DeleteSchoolMessage.ClickedKeep())
                 .children("Behalten"),
               h.button
-                .class("button")
+                .class("button danger")
                 .disabled(doing === "deleting")
                 .on("click", DeleteSchoolMessage.ConfirmedDelete())
                 .children("Endgültig löschen"),

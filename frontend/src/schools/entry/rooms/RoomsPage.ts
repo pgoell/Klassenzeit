@@ -24,6 +24,11 @@ export const RoomsPageNoDeps = recordPage(
       const here = classes.filter(({ room }) => room === id).map(({ name }) => name);
       return here.length === 0 ? "" : `Klassenraum der ${here.join(", ")}`;
     },
+    search: ({ subjects }, data) =>
+      data.subjects
+        .filter(({ id }) => subjects.includes(id))
+        .map(({ name }) => name)
+        .join(" "),
     columns: (h, { term }) => [
       "Fachraum für",
       "Gleichzeitig",

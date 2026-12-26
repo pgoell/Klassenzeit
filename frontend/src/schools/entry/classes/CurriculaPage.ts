@@ -22,6 +22,10 @@ export const CurriculaPageNoDeps = recordPage(
       const names = classes.filter(({ curriculum }) => curriculum === id).map(({ name }) => name);
       return names.length === 0 ? "" : `für ${names.join(", ")}`;
     },
+    search: ({ subjects }, data) =>
+      subjects
+        .map(({ subject }) => data.subjects.find(({ id }) => id === subject)?.name ?? "")
+        .join(" "),
     columns: () => ["Fächer", "Stunden"],
     cells: (h, { subjects }, data) => [
       h.span.class("chips").children(

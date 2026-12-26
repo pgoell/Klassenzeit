@@ -85,13 +85,24 @@ export const FeedbackPageNoDeps = Html.component({
       h.div
         .class("head")
         .children(
-          h.h1("Feedback"),
-          all !== null && h.span.class("count").children(`${all.length}`),
+          h.div
+            .class("head-title")
+            .children(
+              h.div
+                .class("head-row")
+                .children(
+                  h.h1("Feedback"),
+                  all !== null && h.span.class("count").children(`${all.length}`),
+                ),
+            ),
         ),
       AsyncResult.isFailure(result) &&
         h.p.attr("role", "alert").children("Das Feedback lässt sich gerade nicht laden."),
       error !== "" && h.p.attr("role", "alert").children(error),
-      all?.length === 0 && h.p.class("state").children("Noch hat niemand etwas geschrieben."),
+      all?.length === 0 &&
+        h.div
+          .class("empty-card")
+          .children(h.p.class("state").children("Noch hat niemand etwas geschrieben.")),
       h.ul.class("feedback").children(
         all?.map(({ id, school, email, page, words, recorded, sent }) =>
           h.li.key(`${id}`).children(
@@ -108,16 +119,18 @@ export const FeedbackPageNoDeps = Html.component({
                     .class("button quiet")
                     .on("click", FeedbackPageMessage.ClickedListen({ feedback: id }))
                     .children("Anhören")),
-            h.p
-              .class("state")
-              .children(
-                `${when.format(sent * 1000)} · ${email} · ${school} · `,
-                h.a.attr("href", page).children(page),
-              ),
-            h.button
-              .class("plain")
-              .on("click", FeedbackPageMessage.ClickedDelete({ feedback: id }))
-              .children("Löschen"),
+            h.div.class("feedback-meta").children(
+              h.p
+                .class("state")
+                .children(
+                  `${when.format(sent * 1000)} · ${email} · ${school} · `,
+                  h.a.attr("href", page).children(page),
+                ),
+              h.button
+                .class("plain danger-link")
+                .on("click", FeedbackPageMessage.ClickedDelete({ feedback: id }))
+                .children("Löschen"),
+            ),
           ),
         ),
       ),

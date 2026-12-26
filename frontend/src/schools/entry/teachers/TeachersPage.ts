@@ -29,6 +29,11 @@ export const TeachersPageNoDeps = recordPage(
       const led = classes.filter(({ teachers }) => teachers.includes(id)).map(({ name }) => name);
       return led.length === 0 ? short : `${short}, leitet ${led.join(", ")}`;
     },
+    search: ({ subjects }, data) =>
+      data.subjects
+        .filter(({ id }) => subjects.includes(id))
+        .map(({ name }) => name)
+        .join(" "),
     columns: (h) => ["Fächer", "Stunden", WeekHead(h, "Nicht da")],
     legend: "nicht da",
     cells: (h, teacher, data) => [

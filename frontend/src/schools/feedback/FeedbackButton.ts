@@ -1,6 +1,7 @@
 import { Command, Component, Subscription, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Clock, Effect, Layer, Schema, Stream } from "effect";
+import { Icon } from "../../pages/frame/Icons.ts";
 import { Popup } from "../../pages/frame/Popup.ts";
 import { Feedbacks, FeedbackTag } from "./Feedbacks.ts";
 import { Recorder } from "./Recorder.ts";
@@ -191,7 +192,7 @@ export const FeedbackButtonNoDeps = Html.component({
       h.button
         .class("button quiet")
         .on("click", FeedbackButtonMessage.ClickedOpen())
-        .children("Feedback"),
+        .children(Icon(h, "chat", 15), "Feedback"),
       open &&
         Popup(h, {
           key: "feedback",
@@ -200,6 +201,7 @@ export const FeedbackButtonNoDeps = Html.component({
           children: [
             doing === "sent"
               ? h.p
+                  .class("status-banner")
                   .attr("role", "status")
                   .children(
                     "Danke! Ihr Feedback ist angekommen. Sie können jederzeit mehr schicken.",
@@ -208,13 +210,15 @@ export const FeedbackButtonNoDeps = Html.component({
                   .attr("novalidate", "")
                   .on("submit", FeedbackButtonMessage.SubmittedForm())
                   .children(
-                    h.p(
-                      "Was fehlt hier, oder was ist an Ihrer Schule anders? Schreiben Sie es auf oder sprechen Sie es ein. Wir sehen auch, welche Seite gerade offen ist.",
-                    ),
+                    h.p
+                      .class("state")
+                      .children(
+                        "Was fehlt hier, oder was ist an Ihrer Schule anders? Schreiben Sie es auf oder sprechen Sie es ein. Wir sehen auch, welche Seite gerade offen ist.",
+                      ),
                     h.label.children(
                       "Ihr Feedback",
                       h.textarea
-                        .attr("rows", "6")
+                        .attr("rows", "5")
                         .value(words)
                         .disabled(doing === "sending")
                         .on("input", ({ value }) => FeedbackButtonMessage.UpdatedWords({ value })),
@@ -227,7 +231,7 @@ export const FeedbackButtonNoDeps = Html.component({
                             "aria-label": "Ihre Aufnahme",
                           }),
                           h.button
-                            .class("plain")
+                            .class("plain danger-link")
                             .attr("type", "button")
                             .disabled(doing === "sending")
                             .on("click", FeedbackButtonMessage.ClickedDiscard())
@@ -245,7 +249,7 @@ export const FeedbackButtonNoDeps = Html.component({
                             .attr("type", "button")
                             .disabled(doing !== "editing")
                             .on("click", FeedbackButtonMessage.ClickedRecord())
-                            .children("Sprachnachricht aufnehmen"),
+                            .children(Icon(h, "mic", 15), "Sprachnachricht aufnehmen"),
                     error !== "" && h.p.attr("role", "alert").children(error),
                     h.button
                       .class("button")

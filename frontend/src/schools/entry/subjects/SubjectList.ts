@@ -2,6 +2,7 @@ import { Command, Component, UiSchema } from "@effect/ui";
 import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { Icon } from "../../../pages/frame/Icons.ts";
 import { neededHours } from "../classes/curricula.ts";
 import { HoursBar } from "../record/hours.ts";
 import { type Data, GetData, SchoolData } from "../SchoolData.ts";
@@ -19,6 +20,8 @@ export const SubjectListMessage = UiSchema.TaggedEnum({
   FinishedAdd: {},
   ClickedSubject: { subject: Schema.Number },
   FinishedRename: { subject: Schema.Number },
+  UpdatedQuery: { value: Schema.String },
+  ClickedClearQuery: {},
   RequestedRemove: { subject: Schema.Number },
   SucceededRemoveSubject: { subject: Schema.Number },
   FailedRemoveSubject: { reason: Schema.String },
@@ -65,6 +68,114 @@ const uses = (
   ];
 };
 
+const filterSubjects = (
+  subjects: ReadonlyArray<{ readonly id: number; readonly name: string }>,
+  data: typeof Data.Type | null,
+  query: string,
+) => {
+  const needle = query.trim().toLowerCase();
+  if (needle === "") return subjects;
+  return subjects.filter(({ id, name }) => {
+    const extra =
+      data === null
+        ? ""
+        : [...data.teachers, ...data.rooms]
+            .filter((one) => one.subjects.includes(id))
+            .map((one) => one.name)
+            .join(" ");
+    return `${name} ${extra}`.toLowerCase().includes(needle);
+  });
+};
+
+const subjectTable = (
+  h: Html.H<typeof SubjectListMessage.Type>,
+  options: {
+    readonly subjects: ReadonlyArray<{ readonly id: number; readonly name: string }> | null;
+    readonly data: typeof Data.Type | null;
+    readonly highest: number | null;
+    readonly open: number | "new" | null;
+    readonly busy: boolean;
+    readonly query: string;
+  },
+) => {
+  const { subjects, data, highest, open, busy, query } = options;
+  if (subjects?.length === 0) {
+    return h.div
+      .class("empty-card")
+      .children(h.p.class("state").children("Noch gibt es keine Fächer."));
+  }
+  const visible = subjects === null ? null : filterSubjects(subjects, data, query);
+  return h.div.class("list-stack").children(
+    subjects !== null &&
+      (subjects.length >= 6 || query !== "") &&
+      h.div.class("search-bar").children(
+        h.span.class("search-icon").children(Icon(h, "search", 15)),
+        h.input
+          .attrs({
+            type: "search",
+            placeholder: "Fach, Lehrkraft oder Raum suchen…",
+            "aria-label": "Fächer durchsuchen",
+          })
+          .value(query)
+          .on("input", ({ value }) => SubjectListMessage.UpdatedQuery({ value })),
+        query !== "" &&
+          visible !== null &&
+          h.span.class("search-meta").children(`${visible.length} von ${subjects.length}`),
+        query !== "" &&
+          h.button
+            .class("plain")
+            .attr("type", "button")
+            .on("click", SubjectListMessage.ClickedClearQuery())
+            .children("Zurücksetzen"),
+      ),
+    visible?.length === 0
+      ? h.div
+          .class("empty-card")
+          .children(
+            h.p.class("state").children(`Keine Treffer für „${query.trim()}“.`),
+            h.button
+              .class("button quiet")
+              .attr("type", "button")
+              .on("click", SubjectListMessage.ClickedClearQuery())
+              .children("Suche zurücksetzen"),
+          )
+      : h.div.class("table-card").children(
+          h.table.class("list records subjects").children(
+            h.thead.children(
+              h.tr.children(
+                ["Name", "Stunden pro Woche", "Lehrkräfte", "Fachräume"].map((column) =>
+                  h.th.key(column).attr("scope", "col").children(column),
+                ),
+              ),
+            ),
+            h.tbody.children(
+              visible?.map(({ id, name }) =>
+                h.tr
+                  .key(`${id}`)
+                  .class(id === open ? "open" : "")
+                  .children(
+                    h.th.attr("scope", "row").children(
+                      h.button
+                        .ref(Row.at(`${id}`))
+                        .attr("aria-current", id === open ? "true" : undefined)
+                        .disabled(busy)
+                        .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
+                        .children(
+                          h.span
+                            .class("subject")
+                            .attr("style", `background:${colourOf(name)}`)
+                            .children(name),
+                        ),
+                    ),
+                    uses(h, id, data, highest),
+                  ),
+              ),
+            ),
+          ),
+        ),
+  );
+};
+
 /**
  * The subjects of a school, with a panel beside them to add or change one. What else the
  * school has entered for each may come in later, and the list does not wait for it.
@@ -77,6 +188,7 @@ export const SubjectListNoDeps = Html.component({
     /** The form still waits for answers, so it must not give way to another one. */
     busy: Schema.Boolean,
     error: Schema.String,
+    query: Schema.String,
   }),
   message: SubjectListMessage,
   queries: {
@@ -85,13 +197,15 @@ export const SubjectListNoDeps = Html.component({
   },
   restore: false,
 }).make({
-  init: () => ({ open: null, busy: false, error: "" }),
+  init: () => ({ open: null, busy: false, error: "", query: "" }),
   update: {
     ClickedAdd: ($) => $.evolve({ open: "new", busy: false, error: "" }),
     FinishedAdd: ($) => $.evolve({ open: null, busy: false }).run(focus(AddButton)),
     ClickedSubject: ($, { subject }) => $.evolve({ open: subject, busy: false, error: "" }),
     FinishedRename: ($, { subject }) =>
       $.evolve({ open: null, busy: false }).run(focus(Row.at(`${subject}`))),
+    UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
+    ClickedClearQuery: ($) => $.evolve({ query: "" }),
     RequestedRemove: ($, { subject }) =>
       $.evolve({ error: "" }).run(RemoveSubject.make({ school: $.props.school, subject })),
     SucceededRemoveSubject: ($, { subject }) =>
@@ -102,7 +216,7 @@ export const SubjectListNoDeps = Html.component({
     SettledForm: ($) => $.evolve({ busy: false }),
     FailedRemoveSubject: ($, { reason }) => $.evolve({ error: reason }),
   },
-  view: (h, { open, error, ...model }) => {
+  view: (h, { open, error, query, ...model }) => {
     const { school } = h.props;
     const result = h.queries.subjects;
     const subjects = Option.getOrNull(AsyncResult.value(result));
@@ -111,10 +225,10 @@ export const SubjectListNoDeps = Html.component({
     const subject = subjects?.find(({ id }) => id === open);
     const busy = model.busy && (open === "new" || subject !== undefined);
     return h.div(
-      h.div
-        .class("head")
-        .children(
-          h.div(
+      h.div.class("head").children(
+        h.div
+          .class("head-title")
+          .children(
             h.h1("Fächer"),
             subjects !== null &&
               subjects.length > 0 &&
@@ -122,13 +236,15 @@ export const SubjectListNoDeps = Html.component({
                 .class("state")
                 .children(subjects.length === 1 ? "1 Fach" : `${subjects.length} Fächer`),
           ),
+        h.div.class("head-actions").children(
           h.button
             .ref(AddButton)
             .class("button")
             .disabled(busy)
             .on("click", SubjectListMessage.ClickedAdd())
-            .children("Fach hinzufügen"),
+            .children(Icon(h, "plus", 15), "Fach hinzufügen"),
         ),
+      ),
       AsyncResult.isFailure(result) &&
         h.p.attr("role", "alert").children("Die Fächer lassen sich gerade nicht laden."),
       AsyncResult.isFailure(h.queries.data) &&
@@ -141,40 +257,7 @@ export const SubjectListNoDeps = Html.component({
         subject === undefined &&
         h.p.attr("role", "alert").children("Dieses Fach gibt es nicht mehr."),
       h.div.class("work").children(
-        subjects?.length === 0
-          ? h.p.class("state").children("Noch gibt es keine Fächer.")
-          : h.table.class("list records subjects").children(
-              h.thead.children(
-                h.tr.children(
-                  ["Name", "Stunden pro Woche", "Lehrkräfte", "Fachräume"].map((column) =>
-                    h.th.key(column).attr("scope", "col").children(column),
-                  ),
-                ),
-              ),
-              h.tbody.children(
-                subjects?.map(({ id, name }) =>
-                  h.tr
-                    .key(`${id}`)
-                    .class(id === open ? "open" : "")
-                    .children(
-                      h.th.attr("scope", "row").children(
-                        h.button
-                          .ref(Row.at(`${id}`))
-                          .attr("aria-current", id === open ? "true" : undefined)
-                          .disabled(busy)
-                          .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
-                          .children(
-                            h.span
-                              .class("subject")
-                              .attr("style", `background:${colourOf(name)}`)
-                              .children(name),
-                          ),
-                      ),
-                      uses(h, id, data, highest),
-                    ),
-                ),
-              ),
-            ),
+        subjectTable(h, { subjects, data, highest, open, busy, query }),
         open === "new" &&
           SubjectForm(h, {
             key: "new",

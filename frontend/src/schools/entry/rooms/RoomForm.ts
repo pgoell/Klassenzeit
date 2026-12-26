@@ -2,7 +2,7 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
-import { includes, LessonGrid, toggled } from "../record/lessons.ts";
+import { includes, LessonGrid, toggled, toggledDay } from "../record/lessons.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Room, takesPlace } from "../SchoolData.ts";
@@ -26,13 +26,16 @@ export const RoomFormMessage = UiSchema.TaggedEnum({
   ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
   ChangedLimited: { limited: Schema.Boolean },
   ToggledLesson: { weekday: Schema.Number, period: Schema.Number },
+  ToggledDay: { weekday: Schema.Number },
   SubmittedPanel: {},
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNextPanel: {},
   ClosedPanel: {},
 });
 
 export const RoomFormEvents = UiSchema.TaggedEnum({
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNext: {},
   Closed: {},
 });
 
@@ -65,8 +68,14 @@ export const RoomForm = Html.component({
     ChangedLimited: ($, { limited }) => $.evolve({ lessons: limited ? [] : null }),
     ToggledLesson: ($, { weekday, period }) =>
       $.evolve({ lessons: (lessons) => toggled(lessons ?? [], { weekday, period }) }),
+    ToggledDay: ($, { weekday }) =>
+      $.evolve({
+        lessons: (lessons) =>
+          toggledDay(lessons ?? [], $.props.data.term?.periods ?? [], weekday, true),
+      }),
     SubmittedPanel: ($) => $.evolve({ form: RoomValidation.submit }),
     ChangedWaiting: ($, { waiting }) => $.emit(RoomFormEvents.ChangedWaiting({ waiting })),
+    SavedAndNextPanel: ($) => $.emit(RoomFormEvents.SavedAndNext()),
     ClosedPanel: ($) => $.emit(RoomFormEvents.Closed()),
   },
   view: (h, { form, subjects, lessons }) => {
@@ -90,6 +99,7 @@ export const RoomForm = Html.component({
       onEmit: {
         Submitted: () => RoomFormMessage.SubmittedPanel(),
         ChangedWaiting: ({ waiting }) => RoomFormMessage.ChangedWaiting({ waiting }),
+        SavedAndNext: () => RoomFormMessage.SavedAndNextPanel(),
         Closed: () => RoomFormMessage.ClosedPanel(),
       },
       slots: {
@@ -143,6 +153,7 @@ export const RoomForm = Html.component({
                 periods,
                 isFree: (lesson) => includes(lessons, lesson),
                 onToggle: (lesson) => RoomFormMessage.ToggledLesson(lesson),
+                onToggleDay: (weekday) => RoomFormMessage.ToggledDay({ weekday }),
               }),
             ),
         ],

@@ -88,7 +88,7 @@ export const LinkFormNoDeps = Html.component({
     const { email } = LinkValidation.validate(model.form).fields;
     return h.section(
       model.status === "sent"
-        ? h.p.attr("role", "status").children(sent(email.value.trim()))
+        ? h.p.class("status-banner").attr("role", "status").children(sent(email.value.trim()))
         : h.form
             .attr("novalidate", "")
             .on("submit", LinkFormMessage.SubmittedForm())

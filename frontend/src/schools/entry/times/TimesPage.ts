@@ -19,7 +19,16 @@ export const TimesPageNoDeps = Html.component({
     const { school } = h.props;
     const data = Option.getOrNull(AsyncResult.value(h.queries.data));
     return h.div(
-      h.div.class("head").children(h.h1("Zeiten")),
+      h.div
+        .class("head")
+        .children(
+          h.div
+            .class("head-title")
+            .children(
+              h.h1("Zeiten"),
+              h.p.class("state").children("Halbjahr und Unterrichtsstunden Ihrer Schule"),
+            ),
+        ),
       AsyncResult.isFailure(h.queries.data) &&
         h.p.attr("role", "alert").children("Die Zeiten lassen sich gerade nicht laden."),
       data !== null &&

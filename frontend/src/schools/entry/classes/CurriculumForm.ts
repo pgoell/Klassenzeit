@@ -36,11 +36,13 @@ export const CurriculumFormMessage = UiSchema.TaggedEnum({
   UpdatedHours: { subject: Schema.Number, value: Schema.String },
   SubmittedPanel: {},
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNextPanel: {},
   ClosedPanel: {},
 });
 
 export const CurriculumFormEvents = UiSchema.TaggedEnum({
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNext: {},
   Closed: {},
 });
 
@@ -90,6 +92,7 @@ export const CurriculumForm = Html.component({
       $.evolve({ hours: (hours) => ({ ...hours, [`${subject}`]: value }) }),
     SubmittedPanel: ($) => $.evolve({ form: CurriculumValidation.submit }),
     ChangedWaiting: ($, { waiting }) => $.emit(CurriculumFormEvents.ChangedWaiting({ waiting })),
+    SavedAndNextPanel: ($) => $.emit(CurriculumFormEvents.SavedAndNext()),
     ClosedPanel: ($) => $.emit(CurriculumFormEvents.Closed()),
   },
   view: (h, { form, hours }) => {
@@ -124,6 +127,7 @@ export const CurriculumForm = Html.component({
       onEmit: {
         Submitted: () => CurriculumFormMessage.SubmittedPanel(),
         ChangedWaiting: ({ waiting }) => CurriculumFormMessage.ChangedWaiting({ waiting }),
+        SavedAndNext: () => CurriculumFormMessage.SavedAndNextPanel(),
         Closed: () => CurriculumFormMessage.ClosedPanel(),
       },
       slots: {

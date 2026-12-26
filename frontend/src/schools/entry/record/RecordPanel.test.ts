@@ -3,6 +3,7 @@ import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import {
+  FocusFirstInput,
   RecordPanelEvents,
   RecordPanelMessage,
   RecordPanelNoDeps,
@@ -18,7 +19,8 @@ describe("RecordPanel", () => {
   it.effect("saves what the fields add up to, and stays open when that is refused", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(RecordPanelNoDeps, adler);
-      s.resolve(HtmlCommand.Focus, { found: true })
+      s.expectMount(FocusFirstInput({}))
+        .resolve(HtmlCommand.Focus, { found: true })
         .click(button("Speichern"))
         .emitted(RecordPanelEvents.Submitted())
         .emitted(RecordPanelEvents.ChangedWaiting({ waiting: true }))
@@ -46,7 +48,8 @@ describe("RecordPanel", () => {
   it.effect("saves nothing while something is missing, but says that it was tried", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(RecordPanelNoDeps, { ...adler, id: null, body: null });
-      s.resolve(HtmlCommand.Focus, { found: true })
+      s.expectMount(FocusFirstInput({}))
+        .resolve(HtmlCommand.Focus, { found: true })
         .click(button("Hinzufügen"))
         .emitted(RecordPanelEvents.Submitted());
       assert.deepStrictEqual(s.pending, []);
@@ -54,10 +57,35 @@ describe("RecordPanel", () => {
     }),
   );
 
+  it.effect("saves and asks for the next entry when Speichern & nächste is clicked", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(RecordPanelNoDeps, { ...adler, id: null });
+      s.expectMount(FocusFirstInput({}))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .click(button("Speichern & nächste"))
+        .emitted(RecordPanelEvents.Submitted())
+        .emitted(RecordPanelEvents.ChangedWaiting({ waiting: true }))
+        .expectExact(SaveRecord)
+        .resolve(SaveRecord, RecordPanelMessage.SucceededWrite())
+        .emitted(RecordPanelEvents.SavedAndNext());
+    }),
+  );
+
+  it.effect("closes when Escape is pressed while editing", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(RecordPanelNoDeps, adler);
+      s.expectMount(FocusFirstInput({}))
+        .resolve(HtmlCommand.Focus, { found: true })
+        .fireDocument("keydown", { key: "Escape" })
+        .emitted(RecordPanelEvents.Closed());
+    }),
+  );
+
   it.effect("deletes after a second click", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(RecordPanelNoDeps, adler);
-      s.resolve(HtmlCommand.Focus, { found: true })
+      s.expectMount(FocusFirstInput({}))
+        .resolve(HtmlCommand.Focus, { found: true })
         .click(button("Löschen"))
         .click(button("Behalten"));
       assert.deepStrictEqual(s.pending, []);

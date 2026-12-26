@@ -60,6 +60,25 @@ describe("TimesForm", () => {
     }),
   );
 
+  it.effect("toggles a whole weekday column at once", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TimesFormNoDeps, {
+        school: 1,
+        stored: initial,
+        entered: [],
+      });
+      const friday = button("Freitag, 1. Stunde findet statt");
+      s.expect(friday)
+        .toHaveAttribute("aria-pressed", "true")
+        .click(button("Ganzen Freitag umschalten"))
+        .expect(friday)
+        .toHaveAttribute("aria-pressed", "false")
+        .click(button("Ganzen Freitag umschalten"))
+        .expect(friday)
+        .toHaveAttribute("aria-pressed", "true");
+    }),
+  );
+
   it.effect("suggests times to a school that has none", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(TimesFormNoDeps, { school: 1, stored: null, entered: [] });

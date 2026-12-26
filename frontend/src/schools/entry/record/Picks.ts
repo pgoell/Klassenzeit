@@ -1,4 +1,5 @@
 import type { Html } from "@effect/ui/html";
+import { Icon } from "../../../pages/frame/Icons.ts";
 
 interface Option {
   readonly id: number;
@@ -30,7 +31,37 @@ export const Chips = <M>(
       ),
   );
 
-/** Picks any number of `options`: the picked ones as chips, the others in a menu. */
+const pickMark = <M>(h: Html.H<M>, selected: boolean, colour: string | undefined) => {
+  if (selected) return Icon(h, "check", 13);
+  if (colour === undefined) return null;
+  return h.span.class("pick-dot").attrs({ style: `background:${colour}`, "aria-hidden": "true" });
+};
+
+const toggleList = <M>(
+  h: Html.H<M>,
+  options: ReadonlyArray<Option>,
+  picked: ReadonlyArray<number>,
+  onChange: (picked: ReadonlyArray<number>) => M,
+) =>
+  h.div.class("chips").children(
+    options.map(({ id, name, colour }) => {
+      const selected = picked.includes(id);
+      const next = selected ? picked.filter((one) => one !== id) : [...picked, id];
+      const bg = selected ? (colour ?? "var(--accent-soft)") : undefined;
+      return h.button
+        .key(`${id}`)
+        .class(selected ? "pick-btn picked" : "pick-btn")
+        .attrs({
+          type: "button",
+          "aria-pressed": selected ? "true" : "false",
+          style: bg ? `background:${bg}` : undefined,
+        })
+        .on("click", onChange(next))
+        .children(pickMark(h, selected, colour), name);
+    }),
+  );
+
+/** Picks any number of `options`: toggleable pills for compact lists, or chips with a menu for long ones. */
 export const Picks = <M>(
   h: Html.H<M>,
   field: {
@@ -42,6 +73,15 @@ export const Picks = <M>(
   },
 ) => {
   const { label, add, options, picked, onChange } = field;
+  if (options.length === 0) {
+    return h.fieldset.children(
+      h.legend(label),
+      h.p.class("state").children("Noch keine Einträge vorhanden."),
+    );
+  }
+  if (options.length <= 16) {
+    return h.fieldset.children(h.legend(label), toggleList(h, options, picked, onChange));
+  }
   const left = options.filter(({ id }) => !picked.includes(id));
   return h.fieldset.children(
     h.legend(label),

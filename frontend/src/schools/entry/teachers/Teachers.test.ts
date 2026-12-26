@@ -79,6 +79,31 @@ describe("TeachersPage", () => {
         .toBeAbsent();
     }),
   );
+
+  it.effect("filters long lists by name or subject", () =>
+    Effect.gen(function* () {
+      const many = [
+        adler,
+        ...[1, 2, 3, 4, 5].map((n) => ({
+          ...adler,
+          id: 10 + n,
+          name: `Lehrkraft ${n}`,
+          short: `L${n}`,
+          subjects: [1],
+        })),
+      ];
+      const s = yield* HtmlScene.make(TeachersPageNoDeps, { school: 1 });
+      s.loaded("data", { ...data, teachers: many })
+        .type(HtmlLocator.label("Lehrkräfte durchsuchen"), "Musik")
+        .expect(button("Adler"))
+        .toExist()
+        .expect(button("Lehrkraft 1"))
+        .toBeAbsent()
+        .click(button("Zurücksetzen"))
+        .expect(button("Lehrkraft 1"))
+        .toExist();
+    }),
+  );
 });
 
 describe("TeacherForm", () => {
@@ -117,6 +142,25 @@ describe("TeacherForm of a saved teacher", () => {
       s.type(HtmlLocator.label("Name"), "Meier")
         .expect(HtmlLocator.label("Kürzel"))
         .toHaveValue("Adl");
+    }),
+  );
+  it.effect("toggles a whole weekday at once", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeacherForm, { school: 1, data, teacher: adler });
+      const monFirst = HtmlLocator.role("button", { name: "Montag, 1. Stunde verfügbar" });
+      const monFourth = HtmlLocator.role("button", { name: "Montag, 4. Stunde verfügbar" });
+      s.expect(monFirst)
+        .toHaveAttribute("aria-pressed", "true")
+        .click(button("Ganzen Montag umschalten"))
+        .expect(monFirst)
+        .toHaveAttribute("aria-pressed", "false")
+        .expect(monFourth)
+        .toHaveAttribute("aria-pressed", "false")
+        .click(button("Ganzen Montag umschalten"))
+        .expect(monFirst)
+        .toHaveAttribute("aria-pressed", "true")
+        .expect(monFourth)
+        .toHaveAttribute("aria-pressed", "true");
     }),
   );
 });

@@ -1,7 +1,8 @@
 import { Command, Component, UiSchema, Validation } from "@effect/ui";
-import { Html, HtmlCommand } from "@effect/ui/html";
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
+import { colourOf } from "./colour.ts";
 import { Subject, Subjects, SubjectsTag } from "./Subjects.ts";
 
 const SubjectValidation = Validation.make({
@@ -148,9 +149,16 @@ export const SubjectFormNoDeps = Html.component({
       return saving > 0 ? step : step.emit(SubjectFormEvents.Settled());
     },
   },
+  subscriptions: ({ model }) => [
+    !model.asking &&
+      HtmlSubscription.shortcuts([
+        { key: "Escape", message: SubjectFormMessage.ClickedCancel(), whileTyping: true },
+      ]),
+  ],
   view: (h, model) => {
     const { subject } = h.props;
     const { name } = SubjectValidation.validate(model.form).fields;
+    const preview = name.value.trim();
     return h.section
       .class("edit")
       .attr("aria-labelledby", "edit-title")
@@ -170,6 +178,19 @@ export const SubjectFormNoDeps = Html.component({
               disabled: false,
               onInput: (value) => SubjectFormMessage.UpdatedName({ value }),
             }),
+            preview !== "" &&
+              h.div
+                .class("subject-preview")
+                .attr("aria-hidden", "true")
+                .children(
+                  "Farbe:",
+                  h.span
+                    .class("subject")
+                    .attr("style", `background:${colourOf(preview)}`)
+                    .children(preview),
+                ),
+            subject === null &&
+              h.p.class("state").children("Tipp: Mit Enter direkt das nächste Fach eintragen."),
             model.refused.map((one) =>
               h.p.key(one.name).attr("role", "alert").children(`${one.name}: ${one.reason}`),
             ),
@@ -204,7 +225,7 @@ export const SubjectFormNoDeps = Html.component({
                     .on("click", SubjectFormMessage.ClickedKeep())
                     .children("Behalten"),
                   h.button
-                    .class("button")
+                    .class("button danger")
                     .on("click", SubjectFormMessage.ConfirmedRemove())
                     .children("Löschen"),
                 ),
@@ -212,7 +233,7 @@ export const SubjectFormNoDeps = Html.component({
         subject !== null &&
           !model.asking &&
           h.button
-            .class("plain")
+            .class("plain danger-link")
             .disabled(model.saving > 0)
             .on("click", SubjectFormMessage.ClickedRemove())
             .children("Fach löschen"),

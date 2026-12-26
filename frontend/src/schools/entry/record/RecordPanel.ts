@@ -1,12 +1,23 @@
-import { Command, Component, UiSchema } from "@effect/ui";
-import { Html, HtmlCommand } from "@effect/ui/html";
+import { Command, Component, Mount, UiSchema } from "@effect/ui";
+import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Layer, Schema } from "effect";
+import { Icon } from "../../../pages/frame/Icons.ts";
 import { DataTag, Kind, SchoolData } from "../SchoolData.ts";
 
 const Title = Html.ref("RecordPanel.title", "h2");
 
+export const FocusFirstInput = Mount.make("FocusFirstInput", {}, (node: HTMLFormElement) =>
+  Effect.sync(() => {
+    if (typeof window !== "undefined" && window.innerWidth > 992) {
+      node.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
+    }
+    return Component.noop;
+  }),
+);
+
 export const RecordPanelMessage = UiSchema.TaggedEnum({
   SubmittedForm: {},
+  ClickedAddAnother: {},
   ClickedCancel: {},
   ClickedDelete: {},
   ClickedKeep: {},
@@ -19,6 +30,7 @@ export const RecordPanelEvents = UiSchema.TaggedEnum({
   Submitted: {},
   /** While it waits for the server it has to stay, or nobody sees a refusal. */
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNext: {},
   Closed: {},
 });
 
@@ -64,7 +76,8 @@ export class RemoveRecord extends Command.Service<RemoveRecord>()("schools/Remov
  * in `body` what they add up to, or `null` while something in them is missing. It hears
  * `Submitted` on every try, so that it can say what is missing.
  *
- * The title takes the focus, because on a phone the panel opens above a list that may be long.
+ * The title takes focus on narrow screens; on desktop, `FocusFirstInput` moves focus straight
+ * into the first editable field for fast entry.
  */
 export const RecordPanelNoDeps = Html.component({
   name: "RecordPanel",
@@ -77,6 +90,7 @@ export const RecordPanelNoDeps = Html.component({
   }),
   model: Schema.Struct({
     doing: Schema.Literals(["editing", "saving", "asking", "deleting"]),
+    keepOpen: Schema.Boolean,
     error: Schema.String,
   }),
   message: RecordPanelMessage,
@@ -85,16 +99,32 @@ export const RecordPanelNoDeps = Html.component({
   restore: false,
 }).make({
   init: ($) =>
-    $.set({ doing: "editing", error: "" }).run(
+    $.set({ doing: "editing", keepOpen: false, error: "" }).run(
       HtmlCommand.Focus.make({ ref: Title }).pipe(Command.asNoop),
     ),
   update: {
     SubmittedForm: ($) => {
       const { school, kind, id, body } = $.props;
       if ($.model.doing !== "editing") return $.model;
-      const step = $.set({ doing: body === null ? "editing" : "saving", error: "" }).emit(
-        RecordPanelEvents.Submitted(),
-      );
+      const step = $.set({
+        doing: body === null ? "editing" : "saving",
+        keepOpen: false,
+        error: "",
+      }).emit(RecordPanelEvents.Submitted());
+      return body === null
+        ? step
+        : step
+            .emit(RecordPanelEvents.ChangedWaiting({ waiting: true }))
+            .run(SaveRecord.make({ school, kind, id, body }));
+    },
+    ClickedAddAnother: ($) => {
+      const { school, kind, id, body } = $.props;
+      if ($.model.doing !== "editing" || id !== null) return $.model;
+      const step = $.set({
+        doing: body === null ? "editing" : "saving",
+        keepOpen: body !== null,
+        error: "",
+      }).emit(RecordPanelEvents.Submitted());
       return body === null
         ? step
         : step
@@ -102,22 +132,29 @@ export const RecordPanelNoDeps = Html.component({
             .run(SaveRecord.make({ school, kind, id, body }));
     },
     ClickedCancel: ($) => $.emit(RecordPanelEvents.Closed()),
-    ClickedDelete: () => ({ doing: "asking", error: "" }),
-    ClickedKeep: () => ({ doing: "editing", error: "" }),
+    ClickedDelete: () => ({ doing: "asking", keepOpen: false, error: "" }),
+    ClickedKeep: () => ({ doing: "editing", keepOpen: false, error: "" }),
     ConfirmedDelete: ($) => {
       const { school, kind, id } = $.props;
       return $.model.doing !== "asking" || id === null
         ? $.model
-        : $.set({ doing: "deleting", error: "" })
+        : $.set({ doing: "deleting", keepOpen: false, error: "" })
             .emit(RecordPanelEvents.ChangedWaiting({ waiting: true }))
             .run(RemoveRecord.make({ school, kind, id }));
     },
-    SucceededWrite: ($) => $.emit(RecordPanelEvents.Closed()),
+    SucceededWrite: ($) =>
+      $.emit($.model.keepOpen ? RecordPanelEvents.SavedAndNext() : RecordPanelEvents.Closed()),
     FailedWrite: ($, { reason }) =>
-      $.set({ doing: "editing", error: reason }).emit(
+      $.set({ doing: "editing", keepOpen: false, error: reason }).emit(
         RecordPanelEvents.ChangedWaiting({ waiting: false }),
       ),
   },
+  subscriptions: ({ model }) => [
+    model.doing === "editing" &&
+      HtmlSubscription.shortcuts([
+        { key: "Escape", message: RecordPanelMessage.ClickedCancel(), whileTyping: true },
+      ]),
+  ],
   view: (h, { doing, error }) => {
     const { id, title } = h.props;
     const waiting = doing === "saving" || doing === "deleting";
@@ -129,6 +166,7 @@ export const RecordPanelNoDeps = Html.component({
         h.h2.ref(Title).id("edit-title").attr("tabindex", "-1").children(title),
         h.form
           .attr("novalidate", "")
+          .onMount(FocusFirstInput({}))
           .on("submit", RecordPanelMessage.SubmittedForm())
           .children(
             h.fieldset
@@ -149,11 +187,18 @@ export const RecordPanelNoDeps = Html.component({
                 .disabled(doing !== "editing")
                 .children(id === null ? "Hinzufügen" : "Speichern"),
             ),
+            id === null &&
+              h.button
+                .class("button soft-accent")
+                .attr("type", "button")
+                .disabled(doing !== "editing")
+                .on("click", RecordPanelMessage.ClickedAddAnother())
+                .children(Icon(h, "plus", 15), "Speichern & nächste"),
           ),
         id !== null &&
           !asking &&
           h.button
-            .class("plain")
+            .class("plain danger-link")
             .disabled(waiting)
             .on("click", RecordPanelMessage.ClickedDelete())
             .children("Löschen"),
@@ -170,7 +215,7 @@ export const RecordPanelNoDeps = Html.component({
                   .on("click", RecordPanelMessage.ClickedKeep())
                   .children("Behalten"),
                 h.button
-                  .class("button")
+                  .class("button danger")
                   .disabled(doing === "deleting")
                   .on("click", RecordPanelMessage.ConfirmedDelete())
                   .children("Löschen"),

@@ -21,13 +21,21 @@ export const SignedIn = <M>(
   return h.div
     .class("app")
     .children(
-      h.header
-        .class("bar")
+      h.div
+        .class("topbar-wrap")
         .children(
-          Brand(h),
-          school !== undefined && SchoolBar(h, { key, props: { email, ...school } }),
-          Avatar(h, email),
-          h.button.class("button quiet").on("click", onLogOut).children("Abmelden"),
+          h.header
+            .class("topbar")
+            .children(
+              Brand(h),
+              school !== undefined && SchoolBar(h, { key, props: { email, ...school } }),
+              h.div
+                .class("topbar-actions")
+                .children(
+                  Avatar(h, email),
+                  h.button.class("button quiet").on("click", onLogOut).children("Abmelden"),
+                ),
+            ),
         ),
       h.section
         .class("start")

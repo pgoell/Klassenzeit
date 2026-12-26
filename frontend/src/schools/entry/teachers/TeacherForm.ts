@@ -3,7 +3,7 @@ import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
 import { hoursInGerman, hoursOf } from "../record/hours.ts";
-import { includes, LessonGrid, toggled } from "../record/lessons.ts";
+import { includes, LessonGrid, toggled, toggledDay } from "../record/lessons.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Teacher, takesPlace } from "../SchoolData.ts";
@@ -34,13 +34,16 @@ export const TeacherFormMessage = UiSchema.TaggedEnum({
   UpdatedHours: { value: Schema.String },
   ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
   ToggledLesson: { weekday: Schema.Number, period: Schema.Number },
+  ToggledDay: { weekday: Schema.Number },
   SubmittedPanel: {},
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNextPanel: {},
   ClosedPanel: {},
 });
 
 export const TeacherFormEvents = UiSchema.TaggedEnum({
   ChangedWaiting: { waiting: Schema.Boolean },
+  SavedAndNext: {},
   Closed: {},
 });
 
@@ -89,8 +92,14 @@ export const TeacherForm = Html.component({
     ChangedSubjects: ($, { subjects }) => $.evolve({ subjects }),
     ToggledLesson: ($, { weekday, period }) =>
       $.evolve({ absences: (absences) => toggled(absences, { weekday, period }) }),
+    ToggledDay: ($, { weekday }) =>
+      $.evolve({
+        absences: (absences) =>
+          toggledDay(absences, $.props.data.term?.periods ?? [], weekday, false),
+      }),
     SubmittedPanel: ($) => $.evolve({ form: TeacherValidation.submit }),
     ChangedWaiting: ($, { waiting }) => $.emit(TeacherFormEvents.ChangedWaiting({ waiting })),
+    SavedAndNextPanel: ($) => $.emit(TeacherFormEvents.SavedAndNext()),
     ClosedPanel: ($) => $.emit(TeacherFormEvents.Closed()),
   },
   view: (h, { form, subjects, absences }) => {
@@ -117,6 +126,7 @@ export const TeacherForm = Html.component({
       onEmit: {
         Submitted: () => TeacherFormMessage.SubmittedPanel(),
         ChangedWaiting: ({ waiting }) => TeacherFormMessage.ChangedWaiting({ waiting }),
+        SavedAndNext: () => TeacherFormMessage.SavedAndNextPanel(),
         Closed: () => TeacherFormMessage.ClosedPanel(),
       },
       slots: {
@@ -161,11 +171,14 @@ export const TeacherForm = Html.component({
             h.legend("Anwesenheit"),
             h.p
               .class("state")
-              .children("Tippen Sie auf die Stunden, in denen die Lehrkraft nicht da ist."),
+              .children(
+                "Tippen Sie auf Stunden oder einen Wochentag, wenn die Lehrkraft nicht da ist.",
+              ),
             LessonGrid(h, {
               periods,
               isFree: (lesson) => !includes(absences, lesson),
               onToggle: (lesson) => TeacherFormMessage.ToggledLesson(lesson),
+              onToggleDay: (weekday) => TeacherFormMessage.ToggledDay({ weekday }),
             }),
           ),
         ],

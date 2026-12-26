@@ -21,38 +21,82 @@ export const toggled = (lessons: Lessons, lesson: typeof Lesson.Type): Lessons =
     ? lessons.filter((one) => !includes([lesson], one))
     : [...lessons, lesson];
 
-/** The lessons of the week as fields to tap. One that is not free has a cross. */
+/**
+ * Toggles every lesson on one weekday at once. When `storedMeansFree` is true, lessons in the list
+ * are free; otherwise lessons in the list are unavailable. If any lesson that day is free, the
+ * whole day becomes unavailable; otherwise the whole day becomes free.
+ */
+export const toggledDay = (
+  lessons: Lessons,
+  periods: Periods,
+  weekday: number,
+  storedMeansFree: boolean,
+): Lessons => {
+  const dayLessons = lessonsOf(periods, weekday).map((period) => ({ weekday, period }));
+  if (dayLessons.length === 0) return lessons;
+  const anyFree = dayLessons.some((one) =>
+    storedMeansFree ? includes(lessons, one) : !includes(lessons, one),
+  );
+  const wantInList = storedMeansFree ? !anyFree : anyFree;
+  const rest = lessons.filter((one) => one.weekday !== weekday);
+  return wantInList ? [...rest, ...dayLessons] : rest;
+};
+
+/** The lessons of the week as fields to tap. Free lessons show a check, unavailable ones a cross. */
 export const LessonGrid = <M>(
   h: Html.H<M>,
   options: {
     readonly periods: Periods;
     readonly isFree: (lesson: typeof Lesson.Type) => boolean;
     readonly onToggle: (lesson: typeof Lesson.Type) => M;
+    readonly onToggleDay?: (weekday: number) => M;
   },
 ) =>
-  h.div.class("presence").children(
-    h.span(),
-    schoolDays.map((day) => h.span.key(day).children(day.slice(0, 2))),
-    numbersOf(options.periods).flatMap((period) => [
-      h.b.key(`${period}`).children(`${period}`),
-      ...schoolDays.map((day, index) => {
-        const lesson = { weekday: index + 1, period };
-        const free = options.isFree(lesson);
-        const key = `${period} ${day}`;
-        return takesPlace(options.periods, lesson)
-          ? h.button
-              .key(key)
-              .class("cell")
+  h.div.children(
+    h.div
+      .class("grid-key")
+      .attr("aria-hidden", "true")
+      .children(
+        h.span.children(h.i.class("free").children("✓"), "Verfügbar"),
+        h.span.children(h.i.class("off").children("×"), "Nicht verfügbar"),
+      ),
+    h.div.class("presence").children(
+      h.span(),
+      schoolDays.map((day, index) =>
+        options.onToggleDay === undefined
+          ? h.span.key(day).children(day.slice(0, 2))
+          : h.button
+              .key(day)
+              .class("day-toggle")
               .attrs({
                 type: "button",
-                "aria-pressed": free ? "true" : "false",
-                "aria-label": `${day}, ${period}. Stunde verfügbar`,
+                "aria-label": `Ganzen ${day} umschalten`,
+                title: `Ganzen ${day} umschalten`,
               })
-              .on("click", options.onToggle(lesson))
-              .children(free ? "" : "×")
-          : h.span.key(key);
-      }),
-    ]),
+              .on("click", options.onToggleDay(index + 1))
+              .children(day.slice(0, 2)),
+      ),
+      numbersOf(options.periods).flatMap((period) => [
+        h.b.key(`${period}`).children(`${period}`),
+        ...schoolDays.map((day, index) => {
+          const lesson = { weekday: index + 1, period };
+          const free = options.isFree(lesson);
+          const key = `${period} ${day}`;
+          return takesPlace(options.periods, lesson)
+            ? h.button
+                .key(key)
+                .class("cell")
+                .attrs({
+                  type: "button",
+                  "aria-pressed": free ? "true" : "false",
+                  "aria-label": `${day}, ${period}. Stunde verfügbar`,
+                })
+                .on("click", options.onToggle(lesson))
+                .children(free ? "✓" : "×")
+            : h.span.key(key);
+        }),
+      ]),
+    ),
   );
 
 /** Lessons of a week in short: "Mo, Di ab 5. Std., Mi 2., 3. Std." */
@@ -79,7 +123,7 @@ export const WeekHead = <M>(h: Html.H<M>, label: string) =>
   );
 
 /**
- * A week as small as a thumbnail, dark where a lesson is taken away and empty where there is
+ * A week as small as a thumbnail, tinted where a lesson is taken away and empty where there is
  * none, so that a row is the same lesson on every day. `text` says the same.
  */
 export const Week = <M>(
