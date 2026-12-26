@@ -6,6 +6,22 @@ import { Icon } from "./frame/Icons.ts";
 
 const days = ["Mo", "Di", "Mi", "Do", "Fr"];
 
+const shortNames: Readonly<Record<string, string>> = {
+  Deutsch: "De",
+  Mathe: "Ma",
+  Englisch: "En",
+  Französisch: "Fr",
+  Physik: "Ph",
+  Biologie: "Bio",
+  Geschichte: "Ge",
+  Erdkunde: "Ek",
+  Sport: "Sp",
+  Kunst: "Ku",
+  Musik: "Mu",
+  Religion: "Rel",
+  Klassenrat: "KR",
+};
+
 const week = [
   ["Deutsch", "Deutsch", "Mathe", "Englisch", "Biologie"],
   ["Englisch", "Französisch", "Mathe", "Geschichte", "Sport"],
@@ -65,8 +81,14 @@ export const Landing = <M>(h: Html.H<M>) =>
                   day.map((subject, at) =>
                     h.span
                       .key(`${at}`)
+                      .class("week-tile")
                       .attr("style", `background:${colourOf(subject)}`)
-                      .children(subject),
+                      .children(
+                        h.span.class("tile-full").children(subject),
+                        h.span
+                          .class("tile-short")
+                          .children(shortNames[subject] ?? subject.slice(0, 3)),
+                      ),
                   ),
                 ),
             ),

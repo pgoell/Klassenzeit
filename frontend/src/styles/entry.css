@@ -478,12 +478,26 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 @media (max-width: 44rem) {
   .topbar {
-    gap: 0.5rem 0.65rem;
+    gap: 0.55rem 0.65rem;
+  }
+
+  .topbar .brand,
+  .topbar:has(.school-pill) .brand {
+    order: 1;
+    margin-right: auto;
+  }
+
+  .topbar-actions {
+    order: 2;
   }
 
   .school-pill {
     order: 3;
-    margin-right: 0;
+    margin-right: auto;
+  }
+
+  .voice {
+    order: 4;
   }
 
   .head-actions,
@@ -512,6 +526,10 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   .list td {
     padding: 0.15rem 0;
     border: 0;
+  }
+
+  .list tbody th {
+    min-width: 0;
   }
 
   .records td:empty {
@@ -575,7 +593,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     display: none;
   }
 
-  .row .cell[aria-pressed="true"]::before {
+  .row .cell::before {
     content: attr(data-day);
     font-size: 0.78rem;
   }
