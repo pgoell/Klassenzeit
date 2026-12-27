@@ -45,6 +45,7 @@ pub fn routes(config: &Config) -> Result<Router, Box<dyn Error>> {
     Ok(Router::new()
         .route("/schools", get(list).post(create))
         .route("/schools/{school}", put(change).delete(remove))
+        .route("/schools/{school}/colours", put(set_colours))
         .route("/schools/{school}/planners", post(add_planner))
         .route(
             "/schools/{school}/planners/{account}",
@@ -285,6 +286,45 @@ async fn remove(
         .execute(&db)
         .await
         .map_err(internal)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ColourBy {
+    Subjects,
+    Teachers,
+}
+
+impl ColourBy {
+    fn as_str(&self) -> &'static str {
+        match self {
+            Self::Subjects => "subjects",
+            Self::Teachers => "teachers",
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct Colours {
+    colour_by: ColourBy,
+}
+
+async fn set_colours(
+    Planning { school }: Planning,
+    State(Schools { db, .. }): State<Schools>,
+    Json(colours): Json<Colours>,
+) -> Result<StatusCode, StatusCode> {
+    let changed = sqlx::query("UPDATE schools SET colour_by = $2 WHERE id = $1")
+        .bind(school)
+        .bind(colours.colour_by.as_str())
+        .execute(&db)
+        .await
+        .map_err(internal)?
+        .rows_affected();
+    if changed == 0 {
+        return Err(StatusCode::NOT_FOUND);
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 

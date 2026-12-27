@@ -6,7 +6,15 @@ import { RecordPanel, RecordPanelEvents } from "../record/RecordPanel.ts";
 import { RoomForm } from "./RoomForm.ts";
 import { RoomsPageNoDeps } from "./RoomsPage.ts";
 
-const data = { subjects: [], teachers: [], classes: [], curricula: [], rooms: [], term: null };
+const data = {
+  colour_by: "subjects" as const,
+  subjects: [],
+  teachers: [],
+  classes: [],
+  curricula: [],
+  rooms: [],
+  term: null,
+};
 
 const periods = [1, 2].map((number) => ({
   number,

@@ -2,7 +2,7 @@ import { Command, Component, UiSchema, Validation } from "@effect/ui";
 import { Html, HtmlCommand, HtmlSubscription } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
-import { colourOf } from "./colour.ts";
+import { colourOf } from "../../colours/colours.ts";
 import { Subject, Subjects, SubjectsTag } from "./Subjects.ts";
 
 const SubjectValidation = Validation.make({
@@ -72,7 +72,11 @@ export class SaveSubject extends Command.Service<SaveSubject>()("subjects/SaveSu
  */
 export const SubjectFormNoDeps = Html.component({
   name: "SubjectForm",
-  props: Schema.Struct({ school: Schema.Number, subject: Schema.NullOr(Subject) }),
+  props: Schema.Struct({
+    school: Schema.Number,
+    subject: Schema.NullOr(Subject),
+    coloured: Schema.Boolean,
+  }),
   model: Schema.Struct({
     form: SubjectValidation.State,
     /** How many names the server has not answered yet. */
@@ -178,7 +182,8 @@ export const SubjectFormNoDeps = Html.component({
               disabled: false,
               onInput: (value) => SubjectFormMessage.UpdatedName({ value }),
             }),
-            preview !== "" &&
+            h.props.coloured &&
+              preview !== "" &&
               h.div
                 .class("subject-preview")
                 .attr("aria-hidden", "true")

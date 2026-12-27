@@ -3,6 +3,7 @@ import { Html, HtmlCommand } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Icon } from "../../../pages/frame/Icons.ts";
+import { colourStyle } from "../../colours/colours.ts";
 import { type Data, GetData } from "../SchoolData.ts";
 
 const AddButton = Html.ref("recordPage.add", "button");
@@ -24,7 +25,7 @@ type H = Html.H<typeof RecordPageMessage.Type>;
 type SchoolData = typeof Data.Type;
 
 /** What a page says about its kind of entry, and how it shows one. */
-export interface Words<One> {
+export interface Words<One, A = never> {
   readonly name: string;
   readonly title: string;
   readonly add: string;
@@ -34,6 +35,14 @@ export interface Words<One> {
   readonly summary: (data: SchoolData) => string;
   /** A few more words below the name. */
   readonly note: (one: One, data: SchoolData) => string;
+  /** Optional hex colour for the name badge in the first column. */
+  readonly colour?: (one: One, data: SchoolData) => string | null;
+  /** Optional control placed beside the primary add button in the page header. */
+  readonly headAction?: (
+    h: H,
+    data: SchoolData,
+    school: number,
+  ) => View.Child<typeof RecordPageMessage.Type, A>;
   /** Extra text matched by the live filter beside name and note. */
   readonly search?: (one: One, data: SchoolData) => string;
   /** The heads of the columns after the name. */
@@ -58,8 +67,8 @@ export interface Words<One> {
   ) => View.Input<typeof RecordPageMessage.Type> | undefined;
 }
 
-const matchesQuery = <One extends { readonly name: string }>(
-  words: Words<One>,
+const matchesQuery = <One extends { readonly name: string }, A>(
+  words: Words<One, A>,
   one: One,
   data: SchoolData,
   needle: string,
@@ -108,10 +117,10 @@ const keyOf = (open: number | "new" | null, draft: number) => {
 };
 
 /** All entries as a table. A click on a row opens its form. */
-const list = <One extends { readonly id: number; readonly name: string }>(
+const list = <One extends { readonly id: number; readonly name: string }, A>(
   h: H,
   options: {
-    readonly words: Words<One>;
+    readonly words: Words<One, A>;
     readonly data: SchoolData;
     readonly open: number | "new" | null;
     readonly query: string;
@@ -153,8 +162,9 @@ const list = <One extends { readonly id: number; readonly name: string }>(
                 ),
               ),
               h.tbody.children(
-                visible.map((each) =>
-                  h.tr
+                visible.map((each) => {
+                  const colour = words.colour?.(each, data) ?? null;
+                  return h.tr
                     .key(`${each.id}`)
                     .class(each.id === open ? "open" : "")
                     .children(
@@ -163,14 +173,21 @@ const list = <One extends { readonly id: number; readonly name: string }>(
                           .ref(RowButton.at(`${each.id}`))
                           .attr("aria-current", each.id === open ? "true" : undefined)
                           .on("click", RecordPageMessage.ClickedRow({ id: each.id }))
-                          .children(each.name),
+                          .children(
+                            colour === null
+                              ? each.name
+                              : h.span
+                                  .class("subject")
+                                  .attr("style", colourStyle(colour))
+                                  .children(each.name),
+                          ),
                         h.span.class("note").children(words.note(each, data)),
                       ),
                       words
                         .cells(h, each, data)
                         .map((cell, index) => h.td.key(`${index}`).children(cell)),
-                    ),
-                ),
+                    );
+                }),
               ),
             ),
             words.legend !== undefined &&
@@ -188,8 +205,12 @@ const list = <One extends { readonly id: number; readonly name: string }>(
  * A page with everything of one kind that a school has entered, and the form for one of them
  * beside the list. While the form waits for the server, nothing else opens.
  */
-export const recordPage = <One extends { readonly id: number; readonly name: string }, R>(
-  words: Words<One>,
+export const recordPage = <
+  One extends { readonly id: number; readonly name: string },
+  R,
+  A = never,
+>(
+  words: Words<One, A>,
   form: (
     h: H,
     options: {
@@ -276,6 +297,7 @@ export const recordPage = <One extends { readonly id: number; readonly name: str
                 all.length > 0 && h.p.class("state").children(words.summary(data)),
               ),
             h.div.class("head-actions").children(
+              words.headAction?.(h, data, school),
               h.button
                 .ref(AddButton)
                 .class("button")

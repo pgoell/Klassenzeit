@@ -12,6 +12,7 @@ const subjects = [
   { id: 8, name: "Sport" },
 ];
 const school = {
+  colour_by: "subjects" as const,
   subjects,
   classes: [{ id: 1, name: "3a", curriculum: 5, room: null, teachers: [] }],
   curricula: [
@@ -24,7 +25,17 @@ const school = {
     },
   ],
   rooms: [{ id: 4, name: "Turnhalle", units_at_once: 2, subjects: [8], lessons: null }],
-  teachers: [{ id: 7, name: "Adler", short: "Adl", hours: 25, subjects: [7], absences: [] }],
+  teachers: [
+    {
+      id: 7,
+      name: "Adler",
+      short: "Adl",
+      colour: "#d3e7fc",
+      hours: 25,
+      subjects: [7],
+      absences: [],
+    },
+  ],
   term: null,
 };
 const row = (name: string) => HtmlLocator.role("button", { name });
@@ -36,6 +47,19 @@ describe("SubjectList", () => {
       const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
       s.loaded("subjects", subjects).loaded("data", school);
       for (const text of ["5,5", "Adler", "Turnhalle"]) s.expect(Locator.text(text)).toExist();
+      s.expect(Locator.text("Deutsch")).toHaveAttribute("style", "background:#fce7b2");
+    }),
+  );
+
+  it.effect("drops subject colours and colours teacher chips when colouring by teachers", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectListNoDeps, { school: 1 });
+      s.loaded("subjects", subjects)
+        .loaded("data", { ...school, colour_by: "teachers" })
+        .expect(row("Deutsch"))
+        .toHaveAttribute("style", false)
+        .expect(Locator.text("Adler"))
+        .toHaveAttribute("style", "background:#d3e7fc");
     }),
   );
 

@@ -19,6 +19,7 @@ pub(super) fn routes() -> Router<Schools> {
 /// The lesson times are the same on most days, so weekdays with the same time share a row.
 const DATA: &str = r#"
 SELECT json_build_object(
+    'colour_by', (SELECT colour_by FROM schools WHERE id = $1),
     'subjects', (
         SELECT coalesce(json_agg(json_build_object('id', id, 'name', name)
                                  ORDER BY name COLLATE "de-x-icu", id), '[]')
@@ -66,7 +67,7 @@ SELECT json_build_object(
     ),
     'teachers', (
         SELECT coalesce(json_agg(json_build_object(
-            'id', id, 'name', name, 'short', short,
+            'id', id, 'name', name, 'short', short, 'colour', colour,
             'hours', (SELECT hours FROM teacher_terms WHERE teacher = teachers.id),
             'subjects', (
                 SELECT coalesce(json_agg(subject ORDER BY subjects.name COLLATE "de-x-icu"), '[]')

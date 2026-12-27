@@ -21,6 +21,7 @@ const third = {
   ],
 };
 const data = {
+  colour_by: "subjects" as const,
   subjects: [
     { id: 1, name: "Deutsch" },
     { id: 2, name: "Musik" },
@@ -28,7 +29,17 @@ const data = {
   classes: [{ id: 9, name: "3a", curriculum: 5, room: 4, teachers: [7] }],
   curricula: [third],
   rooms: [{ id: 4, name: "204", units_at_once: 1, subjects: [], lessons: null }],
-  teachers: [{ id: 7, name: "Adler", short: "Adl", hours: 25, subjects: [], absences: [] }],
+  teachers: [
+    {
+      id: 7,
+      name: "Adler",
+      short: "Adl",
+      colour: "#d3e7fc",
+      hours: 25,
+      subjects: [],
+      absences: [],
+    },
+  ],
   term: { starts: "2026-08-01", ends: "2027-01-31", periods: [] },
 };
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -44,6 +55,19 @@ describe("ClassesPage", () => {
       s.click(button("3a"))
         .childEmit(ClassForm, "9", ClassFormEvents.Closed())
         .resolve(HtmlCommand.Focus, { found: true });
+    }),
+  );
+
+  it.effect("uses teacher colours and a plain hours bar when colouring by teachers", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(ClassesPageNoDeps, { school: 1 });
+      s.loaded("data", { ...data, colour_by: "teachers" })
+        .expect(Locator.text("7,5"))
+        .toExist()
+        .expect(Locator.text("Deutsch 6,5, Musik 1"))
+        .toBeAbsent()
+        .expect(Locator.text("Adler"))
+        .toHaveAttribute("style", "background:#d3e7fc");
     }),
   );
 

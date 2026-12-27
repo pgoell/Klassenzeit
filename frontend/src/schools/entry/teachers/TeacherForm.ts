@@ -2,12 +2,12 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
+import { ColourPicker, colourOf } from "../../colours/colours.ts";
 import { hoursInGerman, hoursOf } from "../record/hours.ts";
 import { includes, LessonGrid, toggled, toggledDay } from "../record/lessons.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Teacher, takesPlace } from "../SchoolData.ts";
-import { colourOf } from "../subjects/colour.ts";
 
 const TeacherValidation = Validation.make({
   name: {
@@ -32,6 +32,8 @@ export const TeacherFormMessage = UiSchema.TaggedEnum({
   UpdatedName: { value: Schema.String },
   UpdatedShort: { value: Schema.String },
   UpdatedHours: { value: Schema.String },
+  PickedColour: { colour: Schema.String },
+  ClearedColour: {},
   ChangedSubjects: { subjects: Schema.Array(Schema.Number) },
   ToggledLesson: { weekday: Schema.Number, period: Schema.Number },
   ToggledDay: { weekday: Schema.Number },
@@ -55,6 +57,7 @@ export const TeacherForm = Html.component({
   props: Schema.Struct({ school: Schema.Number, data: Data, teacher: Schema.NullOr(Teacher) }),
   model: Schema.Struct({
     form: TeacherValidation.State,
+    colour: Teacher.fields.colour,
     subjects: Teacher.fields.subjects,
     absences: Teacher.fields.absences,
   }),
@@ -70,6 +73,7 @@ export const TeacherForm = Html.component({
         short: teacher?.short ?? "",
         hours: teacher?.hours == null ? "" : hoursInGerman(teacher.hours),
       }),
+      colour: teacher?.colour ?? null,
       subjects: teacher?.subjects ?? [],
       absences: teacher?.absences ?? [],
     };
@@ -89,6 +93,8 @@ export const TeacherForm = Html.component({
       $.evolve({ form: (form) => TeacherValidation.change(form, "short", value) }),
     UpdatedHours: ($, { value }) =>
       $.evolve({ form: (form) => TeacherValidation.change(form, "hours", value) }),
+    PickedColour: ($, { colour }) => $.evolve({ colour }),
+    ClearedColour: ($) => $.evolve({ colour: null }),
     ChangedSubjects: ($, { subjects }) => $.evolve({ subjects }),
     ToggledLesson: ($, { weekday, period }) =>
       $.evolve({ absences: (absences) => toggled(absences, { weekday, period }) }),
@@ -102,7 +108,7 @@ export const TeacherForm = Html.component({
     SavedAndNextPanel: ($) => $.emit(TeacherFormEvents.SavedAndNext()),
     ClosedPanel: ($) => $.emit(TeacherFormEvents.Closed()),
   },
-  view: (h, { form, subjects, absences }) => {
+  view: (h, { form, colour, subjects, absences }) => {
     const { school, data, teacher } = h.props;
     const { fields } = TeacherValidation.validate(form);
     const valid = Option.getOrNull(
@@ -118,6 +124,7 @@ export const TeacherForm = Html.component({
         body: valid && {
           name: valid.name,
           short: valid.short,
+          colour,
           hours: hoursOf(valid.hours),
           subjects: stillThere(subjects, data.subjects),
           absences: absences.filter((absence) => takesPlace(periods, absence)),
@@ -151,6 +158,13 @@ export const TeacherForm = Html.component({
               onInput: (value) => TeacherFormMessage.UpdatedShort({ value }),
             }),
           ),
+          data.colour_by === "teachers" &&
+            ColourPicker(h, {
+              value: colour,
+              preview: form.values.name,
+              onPick: (hex) => TeacherFormMessage.PickedColour({ colour: hex }),
+              onClear: () => TeacherFormMessage.ClearedColour(),
+            }),
           Field(h, {
             label: "Deputat (Stunden pro Woche)",
             type: "text",
@@ -163,7 +177,10 @@ export const TeacherForm = Html.component({
           Picks(h, {
             label: "Fächer",
             add: "Fach hinzufügen",
-            options: data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
+            options:
+              data.colour_by === "subjects"
+                ? data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) }))
+                : data.subjects,
             picked: subjects,
             onChange: (subjects) => TeacherFormMessage.ChangedSubjects({ subjects }),
           }),

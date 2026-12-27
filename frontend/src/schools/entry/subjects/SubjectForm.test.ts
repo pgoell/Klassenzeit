@@ -1,5 +1,6 @@
 import { HtmlCommand } from "@effect/ui/html";
 import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
+import { Locator } from "@effect/ui/testing";
 import { assert, describe, it } from "@effect/vitest";
 import { Effect } from "effect";
 import {
@@ -16,7 +17,11 @@ const alert = HtmlLocator.role("alert");
 describe("SubjectForm", () => {
   it.effect("adds a subject and is empty for the next one", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: null,
+        coloured: true,
+      });
       s.resolve(HtmlCommand.Focus, { found: true });
       const name = HtmlLocator.label("Name");
       s.type(name, " Deutsch ")
@@ -41,7 +46,11 @@ describe("SubjectForm", () => {
 
   it.effect("keeps a refused name, says why and sends it again", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: null,
+        coloured: true,
+      });
       s.resolve(HtmlCommand.Focus, { found: true });
       s.type(HtmlLocator.label("Name"), "Deutsch")
         .click(add)
@@ -65,7 +74,11 @@ describe("SubjectForm", () => {
 
   it.effect("says which name was refused when the next one is already typed", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: null,
+        coloured: true,
+      });
       s.resolve(HtmlCommand.Focus, { found: true });
       const name = HtmlLocator.label("Name");
       s.type(name, "Deutsch")
@@ -86,7 +99,11 @@ describe("SubjectForm", () => {
 
   it.effect("takes a name of spaces for none", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: null,
+        coloured: true,
+      });
       s.resolve(HtmlCommand.Focus, { found: true });
       s.type(HtmlLocator.label("Name"), "   ")
         .click(add)
@@ -99,7 +116,7 @@ describe("SubjectForm", () => {
   it.effect("starts a rename in the input with the old name", () =>
     Effect.gen(function* () {
       const subject = { id: 7, name: "Deutsch" };
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject, coloured: true });
       const name = HtmlLocator.label("Name");
       s.resolve(HtmlCommand.Focus, { found: true })
         .expect(name)
@@ -119,7 +136,11 @@ describe("SubjectForm", () => {
 
   it.effect("closes only when every name is saved", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: null,
+        coloured: true,
+      });
       const name = HtmlLocator.label("Name");
       s.resolve(HtmlCommand.Focus, { found: true })
         .type(name, "Chor")
@@ -135,7 +156,11 @@ describe("SubjectForm", () => {
 
   it.effect("stays open when a name is refused after a click on Fertig", () =>
     Effect.gen(function* () {
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject: null });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: null,
+        coloured: true,
+      });
       s.resolve(HtmlCommand.Focus, { found: true })
         .type(HtmlLocator.label("Name"), "Chor")
         .click(add)
@@ -154,7 +179,7 @@ describe("SubjectForm", () => {
   it.effect("asks before it deletes, as teachers and rooms may have the subject", () =>
     Effect.gen(function* () {
       const subject = { id: 7, name: "Deutsch" };
-      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject });
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, { school: 1, subject, coloured: true });
       const button = (name: string) => HtmlLocator.role("button", { name });
       s.resolve(HtmlCommand.Focus, { found: true })
         .click(button("Fach löschen"))
@@ -162,6 +187,17 @@ describe("SubjectForm", () => {
         .click(button("Fach löschen"))
         .click(button("Löschen"))
         .emitted(SubjectFormEvents.RequestedRemove());
+    }),
+  );
+
+  it.effect("shows no colour preview when the school colours teachers instead", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(SubjectFormNoDeps, {
+        school: 1,
+        subject: { id: 7, name: "Deutsch" },
+        coloured: false,
+      });
+      s.resolve(HtmlCommand.Focus, { found: true }).expect(Locator.text("Farbe:")).toBeAbsent();
     }),
   );
 });

@@ -287,3 +287,44 @@ async fn every_state_can_have_a_school(db: PgPool) {
         assert_eq!(school["name"], school["state"]);
     }
 }
+
+#[sqlx::test]
+async fn each_school_chooses_whether_subjects_or_teachers_have_colours(db: PgPool) {
+    let world = world(db).await;
+    let [linden, berg] = schools(&world).await;
+    assert_eq!(data(&world, &linden).await["colour_by"], "subjects");
+    assert_eq!(data(&world, &berg).await["colour_by"], "subjects");
+
+    let path = format!("{linden}/colours");
+    let switched = send(
+        &world,
+        ADA,
+        Method::PUT,
+        &path,
+        json!({ "colour_by": "teachers" }),
+    )
+    .await;
+    assert_eq!(switched.status, StatusCode::NO_CONTENT);
+    assert_eq!(data(&world, &linden).await["colour_by"], "teachers");
+    assert_eq!(data(&world, &berg).await["colour_by"], "subjects");
+
+    let outsider = send(
+        &world,
+        BOB,
+        Method::PUT,
+        &path,
+        json!({ "colour_by": "subjects" }),
+    )
+    .await;
+    assert_eq!(outsider.status, StatusCode::NOT_FOUND);
+    let bogus = send(
+        &world,
+        ADA,
+        Method::PUT,
+        &path,
+        json!({ "colour_by": "rooms" }),
+    )
+    .await;
+    assert_eq!(bogus.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(data(&world, &linden).await["colour_by"], "teachers");
+}

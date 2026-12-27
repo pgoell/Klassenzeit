@@ -1,13 +1,13 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
 import { AppRoute } from "../../../routes.ts";
+import { ColourMode, colourOf } from "../../colours/colours.ts";
 import { neededHours, sumOf } from "../classes/curricula.ts";
 import { HoursBar, hoursInGerman } from "../record/hours.ts";
 import { includes, lessonsInShort, Week, WeekHead } from "../record/lessons.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
-import { colourOf } from "../subjects/colour.ts";
 import { TeacherForm } from "./TeacherForm.ts";
 
 export const TeachersPageNoDeps = recordPage(
@@ -29,6 +29,9 @@ export const TeachersPageNoDeps = recordPage(
       const led = classes.filter(({ teachers }) => teachers.includes(id)).map(({ name }) => name);
       return led.length === 0 ? short : `${short}, leitet ${led.join(", ")}`;
     },
+    colour: (teacher, data) => (data.colour_by === "teachers" ? teacher.colour : null),
+    headAction: (h, data, school) =>
+      ColourMode(h, { props: { school, value: data.colour_by, disabled: false } }),
     search: ({ subjects }, data) =>
       data.subjects
         .filter(({ id }) => subjects.includes(id))
@@ -39,7 +42,9 @@ export const TeachersPageNoDeps = recordPage(
     cells: (h, teacher, data) => [
       Chips(
         h,
-        data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
+        data.colour_by === "subjects"
+          ? data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) }))
+          : data.subjects,
         teacher.subjects,
       ),
       teacher.hours === null

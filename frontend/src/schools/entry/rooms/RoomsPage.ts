@@ -1,10 +1,10 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
+import { colourOf } from "../../colours/colours.ts";
 import { includes, lessonsInShort, Week, WeekHead } from "../record/lessons.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
-import { colourOf } from "../subjects/colour.ts";
 import { RoomForm } from "./RoomForm.ts";
 
 export const RoomsPageNoDeps = recordPage(
@@ -38,7 +38,9 @@ export const RoomsPageNoDeps = recordPage(
     cells: (h, room, data) => [
       Chips(
         h,
-        data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
+        data.colour_by === "subjects"
+          ? data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) }))
+          : data.subjects,
         room.subjects,
       ),
       room.units_at_once === 1 ? "1 Klasse" : `${room.units_at_once} Klassen`,

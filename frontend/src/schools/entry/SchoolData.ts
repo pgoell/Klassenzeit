@@ -29,10 +29,14 @@ export const takesPlace = (
 /** A lesson in the week, by its weekday and its number. */
 export const Lesson = Schema.Struct({ weekday: Schema.Number, period: Schema.Number });
 
+export const ColourBy = Schema.Literals(["subjects", "teachers"]);
+
 export const Teacher = Schema.Struct({
   id: Schema.Number,
   name: Schema.String,
   short: Schema.String,
+  /** Hex colour such as `#fce7b2`, or nothing when uncoloured. */
+  colour: Schema.NullOr(Schema.String),
   /** Per week. Nothing when the half-year is new to the teacher. */
   hours: Schema.NullOr(Schema.Number),
   subjects: Schema.Array(Schema.Number),
@@ -69,6 +73,7 @@ export const Class = Schema.Struct({
 });
 
 export const Data = Schema.Struct({
+  colour_by: ColourBy,
   subjects: Schema.Array(Subject),
   classes: Schema.Array(Class),
   curricula: Schema.Array(Curriculum),
@@ -111,6 +116,7 @@ export class SchoolData extends Context.Service<
   SchoolData,
   {
     of(school: number): Effect.Effect<typeof Data.Type, Refused>;
+    setColourBy(school: number, colourBy: typeof ColourBy.Type): Effect.Effect<void, Refused>;
     setTerm(school: number, term: typeof Term.Type): Effect.Effect<void, Refused>;
     /** Adds one when there is no `id`. `body` is all of it but the `id`. */
     save(
@@ -128,6 +134,16 @@ export class SchoolData extends Context.Service<
       const { read, send } = yield* Api;
       return SchoolData.of({
         of: (school) => read(`/schools/${school}/data`, Data),
+        setColourBy: (school, colourBy) =>
+          send(
+            HttpClientRequest.put(`/schools/${school}/colours`).pipe(
+              HttpClientRequest.bodyJsonUnsafe({ colour_by: colourBy }),
+            ),
+            {
+              404: "Diese Schule gibt es nicht mehr.",
+              422: "Diese Einstellung geht nicht.",
+            },
+          ),
         setTerm: (school, term) =>
           send(
             HttpClientRequest.put(`/schools/${school}/term`).pipe(

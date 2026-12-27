@@ -2,10 +2,10 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
+import { colourOf } from "../../colours/colours.ts";
 import { hoursInGerman, hoursOf } from "../record/hours.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Curriculum, Data } from "../SchoolData.ts";
-import { colourOf } from "../subjects/colour.ts";
 import { nameOf, sumOf } from "./curricula.ts";
 
 const isGrade = (typed: string) => /^\s*([1-9]|1[0-3])\s*$/.test(typed);
@@ -168,7 +168,10 @@ export const CurriculumForm = Html.component({
                 h.label.key(`${id}`).children(
                   h.span
                     .class("chip")
-                    .attr("style", `background:${colourOf(name)}`)
+                    .attr(
+                      "style",
+                      data.colour_by === "subjects" ? `background:${colourOf(name)}` : undefined,
+                    )
                     .children(name),
                   h.input
                     .attrs({ type: "text", inputmode: "decimal", autocomplete: "off" })

@@ -19,11 +19,13 @@ const adler = {
   id: 7,
   name: "Adler",
   short: "Adl",
+  colour: null as string | null,
   hours: 13.5,
   subjects: [2],
   absences: [{ weekday: 2, period: 4 }],
 };
 const data = {
+  colour_by: "subjects" as const,
   subjects: [
     { id: 1, name: "Deutsch" },
     { id: 2, name: "Musik" },
@@ -104,6 +106,21 @@ describe("TeachersPage", () => {
         .toExist();
     }),
   );
+
+  it.effect("shows the teacher's chosen colour and uncoloured subjects in teacher mode", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(TeachersPageNoDeps, { school: 1 });
+      s.loaded("data", {
+        ...data,
+        colour_by: "teachers",
+        teachers: [{ ...adler, colour: "#d6eed1" }],
+      })
+        .expect(Locator.text("Adler"))
+        .toHaveAttribute("style", "background:#d6eed1")
+        .expect(Locator.text("Musik"))
+        .toHaveAttribute("style", false);
+    }),
+  );
 });
 
 describe("TeacherForm", () => {
@@ -161,6 +178,29 @@ describe("TeacherForm of a saved teacher", () => {
         .toHaveAttribute("aria-pressed", "true")
         .expect(monFourth)
         .toHaveAttribute("aria-pressed", "true");
+    }),
+  );
+
+  it.effect("lets planners pick a teacher's colour only when the school colours teachers", () =>
+    Effect.gen(function* () {
+      const bySubjects = yield* HtmlScene.make(TeacherForm, { school: 1, data, teacher: adler });
+      bySubjects.expect(button("Keine Farbe")).toBeAbsent();
+
+      const byTeachers = yield* HtmlScene.make(TeacherForm, {
+        school: 1,
+        data: { ...data, colour_by: "teachers" },
+        teacher: { ...adler, colour: "#fce7b2" },
+      });
+      const yellow = button("Gelb");
+      const none = button("Keine Farbe");
+      byTeachers
+        .expect(yellow)
+        .toHaveAttribute("aria-pressed", "true")
+        .click(none)
+        .expect(none)
+        .toHaveAttribute("aria-pressed", "true")
+        .expect(yellow)
+        .toHaveAttribute("aria-pressed", "false");
     }),
   );
 });

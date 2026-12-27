@@ -27,6 +27,9 @@ struct Teacher {
     name: String,
     /// The letters that stand for the teacher in a plan.
     short: String,
+    /// Hex colour such as `#fce7b2`, or none.
+    #[serde(default)]
+    colour: Option<String>,
     /// Per week, in the half-year that is planned.
     hours: f64,
     subjects: Vec<i64>,
@@ -71,16 +74,19 @@ async fn save(
     new: Teacher,
 ) -> Result<(), StatusCode> {
     let mut change = db.begin().await.map_err(internal)?;
+    let colour = new.colour.map(|hex| hex.trim().to_ascii_lowercase());
     let teacher: i64 = sqlx::query_scalar(if teacher.is_none() {
-        "INSERT INTO teachers (school, name, short)
-         SELECT $1, $3, $4 WHERE $2::bigint IS NULL RETURNING id"
+        "INSERT INTO teachers (school, name, short, colour)
+         SELECT $1, $3, $4, $5 WHERE $2::bigint IS NULL RETURNING id"
     } else {
-        "UPDATE teachers SET name = $3, short = $4 WHERE school = $1 AND id = $2 RETURNING id"
+        "UPDATE teachers SET name = $3, short = $4, colour = $5
+         WHERE school = $1 AND id = $2 RETURNING id"
     })
     .bind(school)
     .bind(teacher)
     .bind(name(&new.name)?)
     .bind(name(&new.short)?)
+    .bind(colour)
     .fetch_optional(&mut *change)
     .await
     .map_err(refusal)?

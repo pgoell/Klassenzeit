@@ -41,20 +41,22 @@ async fn planners_keep_the_teachers_of_a_school(db: PgPool) {
     assert_eq!(
         data(&world, &linden).await["teachers"],
         json!([{
-            "id": id, "name": "Adler", "short": "Adl", "hours": 13.5,
+            "id": id, "name": "Adler", "short": "Adl", "colour": null, "hours": 13.5,
             "subjects": [musik, sport],
             "absences": [{ "weekday": 1, "period": 1 }, { "weekday": 2, "period": 2 }],
         }])
     );
 
     let path = format!("{teachers}/{id}");
-    let changed = teacher("Ad", &[sport], &[(2, 1)]);
+    let mut changed = teacher("Ad", &[sport], &[(2, 1)]);
+    changed["colour"] = json!(" #FCE7B2 ");
     assert_eq!(
         put(&world, ADA, &path, changed).await,
         StatusCode::NO_CONTENT
     );
     let now = &data(&world, &linden).await["teachers"][0];
     assert_eq!(now["short"], "Ad");
+    assert_eq!(now["colour"], "#fce7b2");
     assert_eq!(now["subjects"], json!([sport]));
     assert_eq!(now["absences"], json!([{ "weekday": 2, "period": 1 }]));
 
@@ -88,6 +90,15 @@ async fn a_refused_teacher_changes_nothing(db: PgPool) {
         (with("hours", json!(-1)), StatusCode::UNPROCESSABLE_ENTITY),
         (with("hours", json!(100)), StatusCode::UNPROCESSABLE_ENTITY),
         (with("name", json!(" ")), StatusCode::UNPROCESSABLE_ENTITY),
+        (
+            with("colour", json!("blue")),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            with("colour", json!("#fff")),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (with("colour", json!("")), StatusCode::UNPROCESSABLE_ENTITY),
     ] {
         assert_eq!(
             put(&world, ADA, &path, body.clone()).await,

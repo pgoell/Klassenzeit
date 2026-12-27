@@ -1,10 +1,10 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
 import { AppRoute } from "../../../routes.ts";
+import { colourOf } from "../../colours/colours.ts";
 import { hoursInGerman } from "../record/hours.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
-import { colourOf } from "../subjects/colour.ts";
 import { CurriculumForm } from "./CurriculumForm.ts";
 import { nameOf, sumOf } from "./curricula.ts";
 
@@ -34,7 +34,10 @@ export const CurriculaPageNoDeps = recordPage(
           return h.span
             .key(`${subject}`)
             .class("chip")
-            .attr("style", `background:${colourOf(name)}`)
+            .attr(
+              "style",
+              data.colour_by === "subjects" ? `background:${colourOf(name)}` : undefined,
+            )
             .children(`${name} ${hoursInGerman(hours)}`);
         }),
       ),

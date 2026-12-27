@@ -131,10 +131,11 @@ export const ClassForm = Html.component({
           Picks(h, {
             label: "Klassenleitung",
             add: "Lehrkraft hinzufügen",
-            options: data.teachers.map(({ id, name, short }) => ({
-              id,
-              name: `${name} (${short})`,
-            })),
+            options: data.teachers.map(({ id, name, short, colour }) =>
+              data.colour_by === "teachers" && colour !== null
+                ? { id, name: `${name} (${short})`, colour }
+                : { id, name: `${name} (${short})` },
+            ),
             picked: teachers,
             onChange: (teachers) => ClassFormMessage.ChangedTeachers({ teachers }),
           }),

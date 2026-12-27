@@ -1,6 +1,6 @@
 import type { Html } from "@effect/ui/html";
 import { AppRoute } from "../routes.ts";
-import { colourOf } from "../schools/entry/subjects/colour.ts";
+import { colourOf } from "../schools/colours/colours.ts";
 import { Brand } from "./frame/Brand.ts";
 
 const days = ["Mo", "Di", "Mi", "Do", "Fr"];

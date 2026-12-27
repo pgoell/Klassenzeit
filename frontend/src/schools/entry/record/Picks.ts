@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html";
 import { Icon } from "../../../pages/frame/Icons.ts";
+import { colourStyle } from "../../colours/colours.ts";
 
 interface Option {
   readonly id: number;
@@ -26,7 +27,7 @@ export const Chips = <M>(
         h.span
           .key(`${id}`)
           .class("chip")
-          .attr("style", colour && `background:${colour}`)
+          .attr("style", colour && colourStyle(colour))
           .children(name),
       ),
   );
@@ -41,14 +42,18 @@ const toggleList = <M>(
     options.map(({ id, name, colour }) => {
       const selected = picked.includes(id);
       const next = selected ? picked.filter((one) => one !== id) : [...picked, id];
-      const bg = selected ? (colour ?? "var(--accent-soft)") : undefined;
+      const style = selected
+        ? colour
+          ? colourStyle(colour)
+          : "background:var(--accent-soft)"
+        : undefined;
       return h.button
         .key(`${id}`)
         .class(selected ? "pick-btn picked" : "pick-btn")
         .attrs({
           type: "button",
           "aria-pressed": selected ? "true" : "false",
-          style: bg ? `background:${bg}` : undefined,
+          style,
         })
         .on("click", onChange(next))
         .children(selected ? Icon(h, "check", 12) : null, name);
@@ -86,7 +91,7 @@ export const Picks = <M>(
           h.span
             .key(`${id}`)
             .class("chip")
-            .attr("style", colour && `background:${colour}`)
+            .attr("style", colour && colourStyle(colour))
             .children(
               name,
               h.button

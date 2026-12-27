@@ -1,5 +1,5 @@
 import type { Html } from "@effect/ui/html";
-import { colourOf } from "../subjects/colour.ts";
+import { colourOf } from "../../colours/colours.ts";
 
 /** "13,5" as Germans write it, or nothing when it is no number of hours. */
 export const hoursOf = (typed: string) => {

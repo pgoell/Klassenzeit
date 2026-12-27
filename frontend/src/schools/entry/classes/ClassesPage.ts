@@ -1,7 +1,7 @@
 import { Component } from "@effect/ui";
 import { Layer } from "effect";
 import { AppRoute } from "../../../routes.ts";
-import { hoursInGerman, SubjectStrip } from "../record/hours.ts";
+import { HoursBar, hoursInGerman, SubjectStrip } from "../record/hours.ts";
 import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
@@ -32,19 +32,35 @@ export const ClassesPageNoDeps = recordPage(
     columns: () => ["Klassenleitung", "Raum", "Stunden"],
     cells: (h, { teachers, room, curriculum }, data) => {
       const subjects = data.curricula.find(({ id }) => id === curriculum)?.subjects ?? [];
-      return [
-        Chips(h, data.teachers, teachers),
-        data.rooms.find(({ id }) => id === room)?.name ?? "",
-        h.span.class("hours-bar").children(
-          h.b(hoursInGerman(sumOf(subjects.map(({ hours }) => hours)))),
-          SubjectStrip(
-            h,
-            subjects.map(({ subject, hours }) => ({
-              name: data.subjects.find(({ id }) => id === subject)?.name ?? "",
-              hours,
-            })),
+      const hours = sumOf(subjects.map(({ hours }) => hours));
+      const teacherOptions = data.teachers.map(({ id, name, colour }) =>
+        data.colour_by === "teachers" && colour !== null ? { id, name, colour } : { id, name },
+      );
+      const highest = Math.max(
+        0,
+        ...data.classes.map((one) =>
+          sumOf(
+            (data.curricula.find(({ id }) => id === one.curriculum)?.subjects ?? []).map(
+              ({ hours }) => hours,
+            ),
           ),
         ),
+      );
+      return [
+        Chips(h, teacherOptions, teachers),
+        data.rooms.find(({ id }) => id === room)?.name ?? "",
+        data.colour_by === "subjects"
+          ? h.span.class("hours-bar").children(
+              h.b(hoursInGerman(hours)),
+              SubjectStrip(
+                h,
+                subjects.map(({ subject, hours }) => ({
+                  name: data.subjects.find(({ id }) => id === subject)?.name ?? "",
+                  hours,
+                })),
+              ),
+            )
+          : HoursBar(h, hours, highest),
       ];
     },
     hint: (h, data, school) =>

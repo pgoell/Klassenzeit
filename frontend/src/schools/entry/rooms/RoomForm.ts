@@ -2,11 +2,11 @@ import { UiSchema, Validation } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import { Option, Schema } from "effect";
 import { Field } from "../../../accounts/Field.ts";
+import { colourOf } from "../../colours/colours.ts";
 import { includes, LessonGrid, toggled, toggledDay } from "../record/lessons.ts";
 import { Picks, stillThere } from "../record/Picks.ts";
 import { RecordPanel } from "../record/RecordPanel.ts";
 import { Data, Room, takesPlace } from "../SchoolData.ts";
-import { colourOf } from "../subjects/colour.ts";
 
 const RoomValidation = Validation.make({
   name: {
@@ -125,7 +125,10 @@ export const RoomForm = Html.component({
           Picks(h, {
             label: "Fachraum für",
             add: "Fach hinzufügen",
-            options: data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) })),
+            options:
+              data.colour_by === "subjects"
+                ? data.subjects.map((one) => ({ ...one, colour: colourOf(one.name) }))
+                : data.subjects,
             picked: subjects,
             onChange: (subjects) => RoomFormMessage.ChangedSubjects({ subjects }),
           }),

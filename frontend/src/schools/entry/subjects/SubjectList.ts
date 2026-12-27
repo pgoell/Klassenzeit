@@ -3,10 +3,11 @@ import { Html, HtmlCommand } from "@effect/ui/html";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Icon } from "../../../pages/frame/Icons.ts";
+import { ColourMode, colourOf } from "../../colours/colours.ts";
 import { neededHours } from "../classes/curricula.ts";
 import { HoursBar } from "../record/hours.ts";
+import { Chips } from "../record/Picks.ts";
 import { type Data, GetData, SchoolData } from "../SchoolData.ts";
-import { colourOf } from "./colour.ts";
 import { SubjectForm } from "./SubjectForm.ts";
 import { GetSubjects, Subjects, SubjectsTag } from "./Subjects.ts";
 
@@ -61,9 +62,19 @@ const uses = (
       .filter(({ subjects }) => subjects.includes(subject))
       .map(({ name }) => name)
       .join(", ");
+  const teacherIds = data.teachers
+    .filter(({ subjects }) => subjects.includes(subject))
+    .map(({ id }) => id);
+  const teacherOptions = data.teachers.map(({ id, name, colour }) =>
+    colour === null ? { id, name } : { id, name, colour },
+  );
   return [
     h.td.key("hours").children(HoursBar(h, neededHours(data, subject), highest)),
-    h.td.key("teachers").children(names(data.teachers)),
+    h.td
+      .key("teachers")
+      .children(
+        data.colour_by === "teachers" ? Chips(h, teacherOptions, teacherIds) : names(data.teachers),
+      ),
     h.td.key("rooms").children(names(data.rooms)),
   ];
 };
@@ -161,10 +172,12 @@ const subjectTable = (
                         .disabled(busy)
                         .on("click", SubjectListMessage.ClickedSubject({ subject: id }))
                         .children(
-                          h.span
-                            .class("subject")
-                            .attr("style", `background:${colourOf(name)}`)
-                            .children(name),
+                          data?.colour_by === "subjects"
+                            ? h.span
+                                .class("subject")
+                                .attr("style", `background:${colourOf(name)}`)
+                                .children(name)
+                            : name,
                         ),
                     ),
                     uses(h, id, data, highest),
@@ -237,6 +250,8 @@ export const SubjectListNoDeps = Html.component({
                 .children(subjects.length === 1 ? "1 Fach" : `${subjects.length} Fächer`),
           ),
         h.div.class("head-actions").children(
+          data !== null &&
+            ColourMode(h, { props: { school, value: data.colour_by, disabled: busy } }),
           h.button
             .ref(AddButton)
             .class("button")
@@ -261,7 +276,7 @@ export const SubjectListNoDeps = Html.component({
         open === "new" &&
           SubjectForm(h, {
             key: "new",
-            props: { school, subject: null },
+            props: { school, subject: null, coloured: data?.colour_by === "subjects" },
             onEmit: {
               StartedSaving: () => SubjectListMessage.StartedSaving(),
               Settled: () => SubjectListMessage.SettledForm(),
@@ -273,7 +288,7 @@ export const SubjectListNoDeps = Html.component({
         subject !== undefined &&
           SubjectForm(h, {
             key: `${subject.id}`,
-            props: { school, subject },
+            props: { school, subject, coloured: data?.colour_by === "subjects" },
             onEmit: {
               StartedSaving: () => SubjectListMessage.StartedSaving(),
               Settled: () => SubjectListMessage.SettledForm(),
