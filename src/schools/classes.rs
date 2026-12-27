@@ -164,6 +164,9 @@ struct Class {
     room: Option<i64>,
     /// Its Klassenlehrkräfte.
     teachers: Vec<i64>,
+    /// Weekly hours that differ from the Stundentafel; 0 drops a subject for this class.
+    #[serde(default)]
+    subjects: Vec<SubjectHours>,
 }
 
 async fn add_class(
@@ -222,6 +225,22 @@ async fn save_class(
     .bind(term)
     .bind(id)
     .bind(&new.teachers)
+    .execute(&mut *change)
+    .await
+    .map_err(refusal)?;
+    sqlx::query("DELETE FROM class_subjects WHERE class = $1")
+        .bind(id)
+        .execute(&mut *change)
+        .await
+        .map_err(internal)?;
+    sqlx::query(
+        "INSERT INTO class_subjects (school, class, subject, hours)
+         SELECT $1, $2, subject, hours
+         FROM jsonb_to_recordset($3) AS one (subject bigint, hours numeric)",
+    )
+    .bind(school)
+    .bind(id)
+    .bind(types::Json(new.subjects))
     .execute(&mut *change)
     .await
     .map_err(refusal)?;

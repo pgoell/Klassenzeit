@@ -14,7 +14,7 @@ const subjects = [
 const school = {
   colour_by: "subjects" as const,
   subjects,
-  classes: [{ id: 1, name: "3a", curriculum: 5, room: null, teachers: [] }],
+  classes: [{ id: 1, name: "3a", curriculum: 5, room: null, teachers: [], subjects: [] }],
   curricula: [
     {
       id: 5,

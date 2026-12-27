@@ -8,7 +8,7 @@ import { ClassesPageNoDeps } from "./ClassesPage.ts";
 import { ClassForm, ClassFormEvents } from "./ClassForm.ts";
 import { CurriculaPageNoDeps } from "./CurriculaPage.ts";
 import { CurriculumForm } from "./CurriculumForm.ts";
-import { nameOf, sumOf } from "./curricula.ts";
+import { nameOf, neededHours, subjectsOf, sumOf } from "./curricula.ts";
 
 const third = {
   id: 5,
@@ -25,8 +25,9 @@ const data = {
   subjects: [
     { id: 1, name: "Deutsch" },
     { id: 2, name: "Musik" },
+    { id: 3, name: "Schwimmen" },
   ],
-  classes: [{ id: 9, name: "3a", curriculum: 5, room: 4, teachers: [7] }],
+  classes: [{ id: 9, name: "3a", curriculum: 5, room: 4, teachers: [7], subjects: [] }],
   curricula: [third],
   rooms: [{ id: 4, name: "204", units_at_once: 1, subjects: [], lessons: null }],
   teachers: [
@@ -71,6 +72,36 @@ describe("ClassesPage", () => {
     }),
   );
 
+  it.effect("shows a class with overridden hours and marks it as adjusted", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(ClassesPageNoDeps, { school: 1 });
+      s.loaded("data", {
+        ...data,
+        classes: [
+          ...data.classes,
+          {
+            id: 10,
+            name: "3b",
+            curriculum: 5,
+            room: null,
+            teachers: [],
+            subjects: [
+              { subject: 2, hours: 0 },
+              { subject: 3, hours: 3 },
+            ],
+          },
+        ],
+      });
+      for (const text of [
+        "2 Klassen mit 17 Stunden pro Woche",
+        "Grundschule, Klasse 3 und 4 · angepasst",
+        "Deutsch 6,5, Schwimmen 3",
+      ]) {
+        s.expect(Locator.text(text)).toExist();
+      }
+    }),
+  );
+
   it.effect("asks for a Stundentafel first", () =>
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(ClassesPageNoDeps, { school: 1 });
@@ -92,6 +123,31 @@ describe("ClassForm", () => {
       const s = yield* HtmlScene.make(ClassForm, { school: 1, data: two, one: null });
       s.childEmit(RecordPanel, RecordPanelEvents.Submitted())
         .expect(Locator.text("Bitte wählen Sie eine Stundentafel."))
+        .toExist();
+    }),
+  );
+
+  it.effect("lets a class override, add, drop and reset subject hours", () =>
+    Effect.gen(function* () {
+      const s = yield* HtmlScene.make(ClassForm, { school: 1, data, one: data.classes[0] ?? null });
+      s.expect(Locator.text("Wie in der Stundentafel (7,5 Stunden).")).toExist();
+      s.change(HtmlLocator.label("Fach anpassen"), "2")
+        .expect(Locator.text("statt 1"))
+        .toExist()
+        .childEmit(RecordPanel, RecordPanelEvents.Submitted())
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText("Bitte geben Sie bei Musik eine Zahl wie 0, 2 oder 1,5 ein.")
+        .type(HtmlLocator.label("Musik"), "0")
+        .expect(HtmlLocator.role("alert"))
+        .toBeAbsent()
+        .expect(Locator.text("6,5"))
+        .toExist()
+        .change(HtmlLocator.label("Fach anpassen"), "3")
+        .type(HtmlLocator.label("Schwimmen"), "3")
+        .expect(Locator.text("9,5"))
+        .toExist()
+        .click(button("Musik wie Stundentafel"))
+        .expect(Locator.text("10,5"))
         .toExist();
     }),
   );
@@ -153,5 +209,46 @@ describe("curricula", () => {
     assert.strictEqual(nameOf({ ...third, last_grade: 3 }), "Grundschule, Klasse 3");
     assert.strictEqual(nameOf({ ...third, first_grade: 1 }), "Grundschule, Klasse 1 bis 4");
     assert.strictEqual(sumOf([0.1, 0.2]), 0.3);
+  });
+
+  it("applies per-class overrides to effective and needed hours", () => {
+    const subjects = [
+      { id: 1, name: "Deutsch" },
+      { id: 2, name: "Schwimmen" },
+      { id: 3, name: "Sport" },
+    ];
+    const curricula = [
+      {
+        id: 5,
+        track: "Grundschule",
+        first_grade: 3,
+        last_grade: 3,
+        subjects: [
+          { subject: 1, hours: 6 },
+          { subject: 3, hours: 2 },
+        ],
+      },
+    ];
+    const threeA = { id: 1, name: "3a", curriculum: 5, room: null, teachers: [], subjects: [] };
+    const threeB = {
+      id: 2,
+      name: "3b",
+      curriculum: 5,
+      room: null,
+      teachers: [],
+      subjects: [
+        { subject: 2, hours: 3 },
+        { subject: 3, hours: 0 },
+      ],
+    };
+    const classes = [threeA, threeB];
+    assert.deepStrictEqual(subjectsOf(threeB, { curricula, subjects }), [
+      { subject: 1, name: "Deutsch", hours: 6 },
+      { subject: 2, name: "Schwimmen", hours: 3 },
+    ]);
+    assert.strictEqual(neededHours({ classes, curricula }), 17);
+    assert.strictEqual(neededHours({ classes, curricula }, 1), 12);
+    assert.strictEqual(neededHours({ classes, curricula }, 2), 3);
+    assert.strictEqual(neededHours({ classes, curricula }, 3), 2);
   });
 });

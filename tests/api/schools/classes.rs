@@ -49,7 +49,13 @@ impl School {
     }
 
     fn class(&self, name: &str) -> Value {
-        json!({ "name": name, "curriculum": self.curriculum, "room": self.room, "teachers": [self.adler] })
+        json!({
+            "name": name,
+            "curriculum": self.curriculum,
+            "room": self.room,
+            "teachers": [self.adler],
+            "subjects": [],
+        })
     }
 }
 
@@ -119,13 +125,45 @@ async fn planners_keep_the_classes_of_a_school(db: PgPool) {
     assert_eq!(data(&world, path).await["classes"][0], wanted);
 
     let one = format!("{path}/classes/{id}");
+    let schwimmen = added(&world, path, "subjects", json!({ "name": "Schwimmen" })).await;
     let mut bare = school.class("3b");
     bare["room"] = Value::Null;
     bare["teachers"] = json!([]);
+    bare["subjects"] = json!([
+        { "subject": schwimmen, "hours": 3.0 },
+        { "subject": school.deutsch, "hours": 0.0 },
+    ]);
     let answer = ask(&world, ADA, Method::PUT, &one, bare.clone()).await;
     assert_eq!(answer, StatusCode::NO_CONTENT);
     bare["id"] = json!(id);
+    bare["subjects"] = json!([
+        { "subject": school.deutsch, "hours": 0.0 },
+        { "subject": schwimmen, "hours": 3.0 },
+    ]);
     assert_eq!(data(&world, path).await["classes"][0], bare);
+
+    for (subjects, refusal) in [
+        (
+            json!([{ "subject": schwimmen, "hours": -1.0 }]),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            json!([{ "subject": schwimmen, "hours": 100.0 }]),
+            StatusCode::UNPROCESSABLE_ENTITY,
+        ),
+        (
+            json!([
+                { "subject": schwimmen, "hours": 2.0 },
+                { "subject": schwimmen, "hours": 3.0 },
+            ]),
+            StatusCode::CONFLICT,
+        ),
+    ] {
+        let mut wrong = school.class("3b");
+        wrong["subjects"] = subjects;
+        let answer = ask(&world, ADA, Method::PUT, &one, wrong.clone()).await;
+        assert_eq!(answer, refusal, "{wrong}");
+    }
 
     let answer = ask(&world, ADA, Method::PUT, &one, school.class("10a")).await;
     assert_eq!(answer, StatusCode::CONFLICT);
@@ -150,6 +188,10 @@ async fn nothing_of_one_school_gets_into_another(db: PgPool) {
         ("curriculum", json!(school.curriculum)),
         ("room", json!(school.room)),
         ("teachers", json!([school.adler])),
+        (
+            "subjects",
+            json!([{ "subject": school.deutsch, "hours": 2.0 }]),
+        ),
     ] {
         let mut body = json!({ "name": "1a", "curriculum": own, "room": null, "teachers": [] });
         body[key] = value;
@@ -180,9 +222,13 @@ async fn what_a_class_needs_stays_until_the_school_goes(db: PgPool) {
     let world = world(db).await;
     let school = School::new(&world).await;
     let path = &school.path;
-    added(&world, path, "classes", school.class("3a")).await;
+    let schwimmen = added(&world, path, "subjects", json!({ "name": "Schwimmen" })).await;
+    let mut class = school.class("3a");
+    class["subjects"] = json!([{ "subject": schwimmen, "hours": 3.0 }]);
+    added(&world, path, "classes", class).await;
     for (kind, id) in [
         ("subjects", school.deutsch),
+        ("subjects", schwimmen),
         ("rooms", school.room),
         ("curricula", school.curriculum),
     ] {
