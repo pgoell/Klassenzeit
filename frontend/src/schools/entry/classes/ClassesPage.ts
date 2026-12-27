@@ -6,7 +6,7 @@ import { Chips } from "../record/Picks.ts";
 import { recordPage } from "../record/recordPage.ts";
 import { GetData, SchoolData } from "../SchoolData.ts";
 import { ClassForm } from "./ClassForm.ts";
-import { nameOf, neededHours, sumOf } from "./curricula.ts";
+import { nameOf, neededHours, subjectsOf, sumOf } from "./curricula.ts";
 
 export const ClassesPageNoDeps = recordPage(
   {
@@ -20,46 +20,34 @@ export const ClassesPageNoDeps = recordPage(
       const all = data.classes.length === 1 ? "1 Klasse" : `${data.classes.length} Klassen`;
       return `${all} mit ${hoursInGerman(neededHours(data))} Stunden pro Woche`;
     },
-    note: ({ curriculum }, { curricula }) => {
+    note: ({ curriculum, subjects }, { curricula }) => {
       const table = curricula.find(({ id }) => id === curriculum);
-      return table === undefined ? "" : nameOf(table);
+      if (table === undefined) return "";
+      const base = nameOf(table);
+      return subjects.length === 0 ? base : `${base} · angepasst`;
     },
-    search: ({ teachers, room }, data) =>
+    search: (one, data) =>
       [
-        ...data.teachers.filter(({ id }) => teachers.includes(id)).map(({ name }) => name),
-        data.rooms.find(({ id }) => id === room)?.name ?? "",
+        ...data.teachers.filter(({ id }) => one.teachers.includes(id)).map(({ name }) => name),
+        data.rooms.find(({ id }) => id === one.room)?.name ?? "",
+        ...subjectsOf(one, data).map(({ name }) => name),
       ].join(" "),
     columns: () => ["Klassenleitung", "Raum", "Stunden"],
-    cells: (h, { teachers, room, curriculum }, data) => {
-      const subjects = data.curricula.find(({ id }) => id === curriculum)?.subjects ?? [];
+    cells: (h, one, data) => {
+      const subjects = subjectsOf(one, data);
       const hours = sumOf(subjects.map(({ hours }) => hours));
       const teacherOptions = data.teachers.map(({ id, name, colour }) =>
         data.colour_by === "teachers" && colour !== null ? { id, name, colour } : { id, name },
       );
       const highest = Math.max(
         0,
-        ...data.classes.map((one) =>
-          sumOf(
-            (data.curricula.find(({ id }) => id === one.curriculum)?.subjects ?? []).map(
-              ({ hours }) => hours,
-            ),
-          ),
-        ),
+        ...data.classes.map((each) => sumOf(subjectsOf(each, data).map(({ hours }) => hours))),
       );
       return [
-        Chips(h, teacherOptions, teachers),
-        data.rooms.find(({ id }) => id === room)?.name ?? "",
+        Chips(h, teacherOptions, one.teachers),
+        data.rooms.find(({ id }) => id === one.room)?.name ?? "",
         data.colour_by === "subjects"
-          ? h.span.class("hours-bar").children(
-              h.b(hoursInGerman(hours)),
-              SubjectStrip(
-                h,
-                subjects.map(({ subject, hours }) => ({
-                  name: data.subjects.find(({ id }) => id === subject)?.name ?? "",
-                  hours,
-                })),
-              ),
-            )
+          ? h.span.class("hours-bar").children(h.b(hoursInGerman(hours)), SubjectStrip(h, subjects))
           : HoursBar(h, hours, highest),
       ];
     },

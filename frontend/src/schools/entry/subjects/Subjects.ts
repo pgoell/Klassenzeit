@@ -43,7 +43,7 @@ export class Subjects extends Context.Service<
           ),
         remove: (school, subject) =>
           send(HttpClientRequest.delete(`/schools/${school}/subjects/${subject}`), {
-            409: "Dieses Fach steht noch in einer Stundentafel. Nehmen Sie es dort zuerst heraus.",
+            409: "Dieses Fach steht noch in einer Stundentafel oder bei einer Klasse. Nehmen Sie es dort zuerst heraus.",
           }),
       });
     }),

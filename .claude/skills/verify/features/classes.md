@@ -18,7 +18,7 @@ Preconditions: a school with [subjects](./subjects.md), [times](./times.md), [te
 
 - **Order.** Open "Klassen" before there is a Stundentafel. The page links to the Stundentafeln.
 - **Stundentafel.** Add one for grades 3 and 4 with "6,5" hours of Deutsch. The sum follows what is typed.
-- **Class.** Add "3a". The only Stundentafel is chosen already. Choose a room and a teacher.
+- **Class.** Add "3a". The only Stundentafel is chosen already. Choose a room and a teacher. Add "3b" on the same Stundentafel with per-class overrides: Musik 0 and Sport 3. The list shows the adjusted hours and marks "3b" as angepasst.
 - **Needed.** Try to delete the room of the class. The panel says why it stays.
 - **Proof.** `curricula.png` and `classes.png`, each also with `-phone`.
 

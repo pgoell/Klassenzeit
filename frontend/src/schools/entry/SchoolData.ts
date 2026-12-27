@@ -54,6 +54,8 @@ export const Room = Schema.Struct({
   lessons: Schema.NullOr(Schema.Array(Lesson)),
 });
 
+export const SubjectHours = Schema.Struct({ subject: Schema.Number, hours: Schema.Number });
+
 export const Curriculum = Schema.Struct({
   id: Schema.Number,
   /** Such as Grundschule. */
@@ -61,7 +63,7 @@ export const Curriculum = Schema.Struct({
   first_grade: Schema.Number,
   last_grade: Schema.Number,
   /** Hours per week. */
-  subjects: Schema.Array(Schema.Struct({ subject: Schema.Number, hours: Schema.Number })),
+  subjects: Schema.Array(SubjectHours),
 });
 
 export const Class = Schema.Struct({
@@ -70,6 +72,8 @@ export const Class = Schema.Struct({
   curriculum: Schema.Number,
   room: Schema.NullOr(Schema.Number),
   teachers: Schema.Array(Schema.Number),
+  /** Weekly hours that differ from the Stundentafel; 0 drops a subject for this class. */
+  subjects: Schema.Array(SubjectHours),
 });
 
 export const Data = Schema.Struct({

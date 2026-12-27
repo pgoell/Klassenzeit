@@ -32,6 +32,12 @@ SELECT json_build_object(
                 SELECT coalesce(json_agg(teacher ORDER BY teachers.name COLLATE "de-x-icu"), '[]')
                 FROM class_teachers JOIN teachers ON teachers.id = teacher
                 WHERE class = classes.id
+            ),
+            'subjects', (
+                SELECT coalesce(json_agg(json_build_object('subject', subject, 'hours', hours)
+                                         ORDER BY subjects.name COLLATE "de-x-icu"), '[]')
+                FROM class_subjects JOIN subjects ON subjects.id = subject
+                WHERE class = classes.id
             )
         ) ORDER BY substring(name FROM '\d+')::numeric, name COLLATE "de-x-icu", id), '[]')
         FROM classes WHERE school = $1
