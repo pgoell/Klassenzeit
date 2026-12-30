@@ -13,7 +13,8 @@
     ]
   },
   "enabledPlugins": {
-    "pstack@pgoell-claude-tools": true
+    "pstack@pgoell-claude-tools": true,
+    "cursor-team-kit@pgoell-claude-tools": true
   },
   "extraKnownMarketplaces": {
     "pgoell-claude-tools": {
